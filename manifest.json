@@ -1,0 +1,20 @@
+{
+  "name": "Universal Prompt Studio",
+  "short_name": "Prompt Studio",
+  "description": "অফলাইন AI ইমেজ প্রম্পট জেনারেটর — ওয়ালপেপার, ফটো, কার্টুন, স্টিকার আরও অনেক কিছু।",
+  "lang": "bn",
+  "dir": "ltr",
+  "start_url": "./index.html",
+  "scope": "./",
+  "id": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#121216",
+  "theme_color": "#ff5a36",
+  "categories": ["productivity", "graphics", "utilities"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

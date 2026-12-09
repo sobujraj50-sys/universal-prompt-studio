@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Universal Prompt Studio</title>
+<meta name="claude:search" content="An offline AI image prompt generator with a Bengali interface. Type a subject in Bengali or English, pick a category such as wallpaper, photo, cinematic still, thumbnail, sticker or 3D render, add styles from a library of lighting, camera, shot, palette and art keywords, and it writes detailed prompts for Midjourney, Stable Diffusion, Leonardo, JSON or plain text. It has a real-camera mode with photo styles and a realism level, a reference-image mode, a Gemini engine tab that writes interactive system prompts, and a personal prompt library with tags, images, favourites and backup.">
+<meta name="theme-color" content="#ff5a36">
+<meta name="description" content="অফলাইন AI ইমেজ প্রম্পট জেনারেটর — বাংলায় বিষয় লিখুন, বিস্তারিত প্রম্পট পান।">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Prompt Studio">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Sora:wght@600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a confident creative tool, fast and friendly, Bengali first.
+   IDEA: a darkroom light table: subject in, prints out, best prints pinned to the wall (library).
+   PICTURE: the working generator itself: subject box, category grid, style chips, live prompt cards.
+   COLOUR and TYPE: white by day / ink at night, one coral accent, one deep blue support; Hind Siliguri + Sora.
+   LAYOUT: tab bar; controls left, prompts right; library as a gallery wall; stacks on phones. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121216);--pan:light-dark(#f3f2f7,#1c1c23);--line:light-dark(#dddbe6,#2e2e38);--ink:light-dark(#17171c,#efedf5);--mut:light-dark(#5d5b68,#a3a1b0);--acc:#ff5a36;--acc2:light-dark(#1f3a8a,#8fa8ff);--card:light-dark(#ffffff,#18181e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Hind Siliguri",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Sora,"Hind Siliguri",sans-serif;line-height:1.1;margin:0;text-wrap:balance}
+button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{padding:20px max(4vw,16px) 6px;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;justify-content:space-between;max-width:1320px;margin:auto}
+.top h1{font-size:clamp(24px,3.2vw,36px)}.top h1 b{color:var(--acc)}
+.tabs{display:flex;gap:6px;background:var(--pan);padding:5px;border-radius:14px}
+.tabs button{min-height:44px;padding:0 16px;border:0;border-radius:10px;background:transparent;font-weight:600;font-size:15px}
+.tabs button[aria-selected=true]{background:var(--card);box-shadow:0 1px 3px #0002;color:var(--acc)}
+.tabs .cnt{font-size:13px;color:var(--mut);font-weight:500}
+</style>
+<header class="top">
+  <h1>Universal <b>Prompt</b> Studio</h1>
+  <button class="ghost" id="install" hidden style="border-color:var(--acc);color:var(--acc);font-weight:600">অ্যাপ ইনস্টল করুন</button>
+  <nav class="tabs" role="tablist"><button role="tab" id="tGen" aria-selected="true">জেনারেটর</button><button role="tab" id="tEng" aria-selected="false">Gemini ইঞ্জিন</button><button role="tab" id="tLib" aria-selected="false">আমার লাইব্রেরি <span class="cnt" id="libCnt"></span></button></nav>
+</header>
+
+<style>
+.app{display:grid;grid-template-columns:minmax(0,440px) minmax(0,1fr);gap:22px;padding:12px max(4vw,16px) 40px;max-width:1320px;margin:auto;align-items:start}
+@media(max-width:900px){.app{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--pan);border-radius:18px;padding:18px;display:grid;gap:16px}
+.h{font-weight:600;font-size:15px;display:block;margin-bottom:6px}
+.subj{width:100%;font-size:19px;padding:14px;border-radius:12px;border:2px solid var(--line);background:var(--card);resize:vertical;min-height:66px}
+.subj:focus{border-color:var(--acc);outline:none}
+.en,.inp{width:100%;font-size:16px;padding:10px 12px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card)}
+.note{font-size:13px;color:var(--mut);margin:6px 0 0}.note.warn{color:var(--acc)}
+.cats{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:8px}
+.cat{min-height:52px;border-radius:12px;border:1px solid var(--line);background:var(--card);padding:6px 10px;text-align:left;line-height:1.25;font-size:15px}
+.cat small{display:block;color:var(--mut);font-size:13px}
+.cat[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}.cat[aria-pressed=true] small{color:#ffe4dc}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{min-height:36px;padding:4px 12px;border-radius:99px;border:1px solid var(--line);background:var(--card);font-size:14px;line-height:1.2;text-align:left}
+.chip small{display:block;font-size:13px;color:var(--mut)}
+.chip[aria-pressed=true]{background:var(--acc2);border-color:var(--acc2);color:var(--bg)}.chip[aria-pressed=true] small{color:var(--bg);opacity:.8}
+.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.opts label{font-size:13px;color:var(--mut);display:grid;gap:3px}
+select{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:0 8px;font-size:16px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+input[type=range]{flex:1;accent-color:var(--acc)}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{min-height:40px;padding:4px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-size:14px}
+.seg button[aria-pressed=true]{background:var(--acc2);border-color:var(--acc2);color:var(--bg)}
+.go{min-height:56px;border:0;border-radius:14px;background:var(--acc);color:#fff;font-size:19px;font-weight:700;box-shadow:0 6px 0 #c63c1d;transition:transform .12s}
+.go:active{transform:translateY(3px);box-shadow:0 3px 0 #c63c1d}
+.ghost{min-height:44px;border-radius:12px;border:1px solid var(--line);background:transparent;padding:0 14px;font-size:15px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}
+.sw{display:flex;gap:10px;align-items:center;min-height:44px;font-weight:600}
+.sw input{width:22px;height:22px;accent-color:var(--acc)}
+.libtabs{display:flex;gap:4px;overflow-x:auto;padding-bottom:4px;margin-bottom:8px}
+.libtabs button{flex:none;min-height:38px;padding:0 12px;border-radius:99px;border:1px solid var(--line);background:transparent;font-size:14px}
+.libtabs button[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.kgrid{max-height:290px;overflow-y:auto;padding-right:2px}
+.picked{font-size:13px;color:var(--mut);display:flex;justify-content:space-between;gap:8px;align-items:center;margin-top:8px}
+.picked button{border:0;background:none;color:var(--acc);font-size:14px;min-height:36px}
+</style>
+<main class="app" id="vGen">
+<section class="panel" aria-label="সেটিংস">
+  <div>
+    <label class="h" for="subj">১. বিষয় (বাংলা বা ইংরেজি)</label>
+    <textarea id="subj" class="subj" rows="2" placeholder="যেমন: দুই মাথা ওয়ালা গরু">দুই মাথা ওয়ালা গরু</textarea>
+    <label class="h" for="en" style="margin-top:10px;font-size:14px">ইংরেজি বিষয় (অটো অনুবাদ — দরকার হলে ঠিক করুন)</label>
+    <input id="en" class="en" autocomplete="off">
+    <p class="note" id="trnote"></p>
+  </div>
+  <div><span class="h">২. ক্যাটাগরি</span><div class="cats" id="cats"></div></div>
+  <div><span class="h">সাব-ক্যাটাগরি আইডিয়া (ক্লিক করলে বিষয়ে বসবে)</span><div class="chips" id="subs"></div></div>
+  <div class="opts">
+    <label>স্টাইল<select id="style"></select></label>
+    <label>মুড<select id="mood"></select></label>
+    <label>আলো<select id="light"></select></label>
+    <label>রং<select id="pal"></select></label>
+    <label>অনুপাত<select id="ar"></select></label>
+    <label>বিস্তারিত<select id="detail"><option value="2">খুব বিস্তারিত</option><option value="1">মাঝারি</option><option value="0">ছোট</option></select></label>
+  </div>
+  <div class="box">
+    <label class="sw"><input type="checkbox" id="realCam"> রিয়েল ক্যামেরা মোড</label>
+    <p class="note" style="margin:0 0 8px">প্রম্পট শুরু হবে ক্যামেরা, লেন্স, ISO, শাটার দিয়ে, শেষে থাকবে স্বাভাবিক খুঁত — ছবি একদম আসল লাগে।</p>
+    <label class="note" style="display:grid;gap:3px">ক্যামেরার ধরন<select id="camType"><option value="pro">প্রো ক্যামেরা (DSLR/মিররলেস)</option><option value="phone">মোবাইল ফোন</option><option value="film">ফিল্ম ক্যামেরা</option><option value="drone">ড্রোন</option><option value="mix">মিশ্র</option></select></label>
+    <span class="h" style="margin-top:10px;font-size:14px">ফটো স্টাইল (একাধিক বাছা যায়)</span>
+    <div class="chips" id="pst"></div>
+    <span class="h" style="margin-top:10px;font-size:14px">রিয়ালিজম লেভেল: <b id="rlv">4</b> — <span id="rlt" style="font-weight:400"></span></span>
+    <div class="row"><input type="range" id="rl" min="1" max="5" value="4" aria-label="রিয়ালিজম লেভেল"></div>
+  </div>
+  <div class="box">
+    <label class="sw"><input type="checkbox" id="refOn"> রেফারেন্স ছবি ব্যবহার করব</label>
+    <p class="note" style="margin:0 0 8px">ছবি জেনারেটরে (Gemini, Midjourney, Leonardo) নিজের ছবি আপলোড করবেন — প্রম্পট বলে দেবে কী কী একই থাকবে।</p>
+    <label class="note" style="display:grid;gap:3px">রেফারেন্স কিসের<select id="refType"><option value="person">মানুষ</option><option value="character">কার্টুন ক্যারেক্টার</option><option value="animal">প্রাণী</option><option value="product">প্রোডাক্ট</option><option value="place">জায়গা/লোকেশন</option><option value="style">শুধু স্টাইল/রং</option></select></label>
+    <span class="h" style="margin-top:10px;font-size:14px">যা একই থাকবে</span>
+    <div class="chips" id="refKeep"></div>
+  </div>
+  <div class="box">
+    <span class="h">স্টাইল লাইব্রেরি — যা বাছবেন সব প্রম্পটে যোগ হবে</span>
+    <div class="libtabs" id="kTabs" role="tablist"></div>
+    <input class="inp" id="kq" placeholder="খুঁজুন: golden, film, আলো…" style="margin-bottom:8px">
+    <div class="kgrid"><div class="chips" id="kList"></div></div>
+    <div class="picked"><span id="kPicked">কিছু বাছা হয়নি</span><button id="kClear">সব মুছুন</button></div>
+  </div>
+  <div><span class="h">৩. কতগুলো প্রম্পট: <b id="nval">5</b></span><div class="row"><input type="range" id="n" min="1" max="12" value="5" aria-label="প্রম্পট সংখ্যা"></div></div>
+  <div><span class="h">৪. ফরম্যাট</span><div class="seg" id="fmt"></div></div>
+  <button class="go" id="go">প্রম্পট তৈরি করুন</button>
+  <button class="ghost" id="gem">Gemini দিয়ে আরও ভালো করতে চাইলে — মাস্টার প্রম্পট কপি</button>
+</section>
+
+<style>
+.out{display:grid;gap:14px}
+.ohead{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.ohead h2{font-size:clamp(22px,2.4vw,30px)}
+.ohead p{margin:2px 0 0;color:var(--mut);font-size:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 16px 12px;box-shadow:0 1px 0 var(--line);animation:print .35s ease-out both}
+@keyframes print{from{opacity:0;transform:translateY(10px)}}
+.num{font-family:Sora,sans-serif;font-weight:700;color:var(--acc);font-size:15px}
+.card pre{white-space:pre-wrap;word-break:break-word;margin:6px 0 10px;font:16px/1.6 "Hind Siliguri",system-ui,sans-serif}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;color:var(--mut);font-size:13px}
+.btns{display:flex;gap:6px;flex-wrap:wrap}
+.cp{min-height:40px;padding:0 16px;border-radius:10px;border:0;background:var(--acc2);color:var(--bg);font-weight:600}
+.cp.ok{background:#1d8a4a;color:#fff}
+.sv{min-height:40px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:transparent;font-weight:600}
+.sv.done{color:var(--acc);border-color:var(--acc)}
+.empty{border:2px dashed var(--line);border-radius:16px;padding:40px 20px;text-align:center;color:var(--mut)}
+.hist h3{font-size:18px;margin-bottom:8px}
+.hist ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.hist li button{width:100%;text-align:left;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--pan);padding:6px 12px;font-size:15px}
+.hist small{color:var(--mut)}
+</style>
+<section class="out" aria-live="polite">
+  <div class="ohead">
+    <div><h2 id="otitle">প্রম্পট</h2><p id="osub"></p></div>
+    <div class="row"><button class="ghost" id="all">সব কপি</button><button class="ghost" id="more">আরও নতুন ভ্যারিয়েশন</button></div>
+  </div>
+  <div id="list" class="out"><div class="empty">বাম পাশে বিষয় লিখে “প্রম্পট তৈরি করুন” চাপুন।</div></div>
+  <div class="hist"><h3>সাম্প্রতিক</h3><ul id="hist"></ul></div>
+</section>
+</main>
+
+<style>
+.lib{padding:12px max(4vw,16px) 48px;max-width:1320px;margin:auto;display:grid;gap:16px}
+.lib[hidden]{display:none}
+.lbar{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;gap:8px;align-items:center}
+@media(max-width:700px){.lbar{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.lbar .inp{grid-column:1/-1}}
+.addf{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.addf textarea{grid-column:1/-1;min-height:96px;resize:vertical}
+@media(max-width:600px){.addf{grid-template-columns:minmax(0,1fr)}}
+.wall{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
+.wall.grid{grid-template-columns:minmax(0,1fr)}
+.it{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;display:flex;flex-direction:column}
+.wall.grid .it{flex-direction:row}
+.ph{aspect-ratio:4/3;background:var(--pan);display:grid;place-items:center;color:var(--mut);font-size:14px;position:relative}
+.wall.grid .ph{width:120px;aspect-ratio:1;flex:none}
+.ph img{width:100%;height:100%;object-fit:cover;position:absolute;inset:0}
+.ib{padding:12px 14px;display:grid;gap:8px;flex:1}
+.ib h3{font-size:16px;font-family:"Hind Siliguri",sans-serif;font-weight:700;display:flex;gap:6px;align-items:center}
+.mvp{color:var(--acc);font-size:13px;border:1px solid var(--acc);border-radius:99px;padding:0 8px;font-weight:600}
+.ptxt{font-size:14px;color:var(--mut);display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word;margin:0}
+.it.open .ptxt{display:block;color:var(--ink);white-space:pre-wrap}
+.tags{display:flex;flex-wrap:wrap;gap:4px}
+.tag{font-size:13px;background:var(--pan);border-radius:99px;padding:1px 10px}
+.acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:auto}
+.acts button,.acts label{min-height:38px;padding:0 10px;border-radius:9px;border:1px solid var(--line);background:transparent;font-size:14px;display:inline-flex;align-items:center;cursor:pointer}
+.acts .del.sure{background:var(--acc);color:#fff;border-color:var(--acc)}
+.edit{display:grid;gap:6px}
+details.bk summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:99px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:9}
+.toast.on{opacity:1}
+</style>
+<section class="lib" id="vLib" hidden>
+  <div class="ohead"><div><h2>আমার প্রম্পট লাইব্রেরি</h2><p>ভালো প্রম্পট সেভ করুন, ট্যাগ দিন, বানানো ছবি যোগ করুন। সব এই ব্রাউজারেই থাকে — নিয়মিত ব্যাকআপ নিন।</p></div></div>
+  <div class="lbar">
+    <input class="inp" id="lq" placeholder="খুঁজুন: শিরোনাম, প্রম্পট বা ট্যাগ">
+    <select id="ltag" aria-label="ট্যাগ"><option value="">সব ট্যাগ</option></select>
+    <label class="sw" style="font-weight:500"><input type="checkbox" id="lmvp"> শুধু MVP</label>
+    <div class="seg" id="lview"><button data-v="wall" aria-pressed="true">গ্যালারি</button><button data-v="grid" aria-pressed="false">লিস্ট</button></div>
+  </div>
+  <details class="box"><summary class="h" style="margin:0;cursor:pointer;min-height:40px;display:flex;align-items:center">+ নিজে নতুন প্রম্পট যোগ করুন</summary>
+    <div class="addf" style="margin-top:10px">
+      <input class="inp" id="aTitle" placeholder="শিরোনাম (যেমন: নিয়ন বিড়াল ওয়ালপেপার)">
+      <select id="aApp"><option>Midjourney</option><option>Leonardo AI</option><option>Gemini / Imagen</option><option>Stable Diffusion</option><option>ChatGPT</option><option>Freepik</option><option>অন্যান্য</option></select>
+      <textarea class="inp" id="aText" placeholder="পুরো প্রম্পট এখানে পেস্ট করুন"></textarea>
+      <input class="inp" id="aTags" placeholder="ট্যাগ, কমা দিয়ে: ওয়ালপেপার, নিয়ন, বিড়াল">
+      <button class="go" id="aSave" style="min-height:48px;font-size:17px">লাইব্রেরিতে রাখুন</button>
+    </div>
+  </details>
+  <div class="wall" id="wall"></div>
+  <details class="box bk"><summary>ব্যাকআপ ও রিস্টোর</summary>
+    <p class="note">“ব্যাকআপ কপি” চাপলে পুরো লাইব্রেরি (ছবিসহ) টেক্সট আকারে কপি হবে — Google Drive বা নোটে রেখে দিন। ফেরত আনতে নিচের বক্সে পেস্ট করে “রিস্টোর” চাপুন (আগেরগুলো মুছবে না, যোগ হবে)।</p>
+    <div class="row" style="margin:8px 0"><button class="ghost" id="bFile">ফাইল হিসেবে ডাউনলোড</button><label class="ghost" style="display:inline-flex;align-items:center;cursor:pointer">ফাইল থেকে রিস্টোর<input type="file" id="bLoad" accept=".json,application/json" hidden></label><button class="ghost" id="bCopy">ব্যাকআপ কপি</button><span class="note" id="bSize"></span></div>
+    <textarea class="inp" id="bIn" rows="3" placeholder="ব্যাকআপ টেক্সট এখানে পেস্ট করুন"></textarea>
+    <div class="row" style="margin-top:8px"><button class="ghost" id="bRes">রিস্টোর</button></div>
+  </details>
+</section>
+<style>
+.eng{display:grid;grid-template-columns:minmax(0,400px) minmax(0,1fr);gap:22px;padding:12px max(4vw,16px) 48px;max-width:1320px;margin:auto;align-items:start}
+@media(max-width:900px){.eng{grid-template-columns:minmax(0,1fr)}}
+.eng[hidden]{display:none}
+.ecards{display:grid;gap:8px}
+.ecard{text-align:left;border:1px solid var(--line);background:var(--card);border-radius:14px;padding:10px 14px;min-height:64px}
+.ecard b{display:block;font-size:16px}.ecard span{font-size:13px;color:var(--mut)}
+.ecard[aria-pressed=true]{border:2px solid var(--acc);background:light-dark(#fff3ef,#2a1a16)}
+.sysp{white-space:pre-wrap;word-break:break-word;font:14px/1.55 ui-monospace,Consolas,monospace;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;max-height:560px;overflow:auto;margin:0}
+.steps{margin:0;padding-left:22px;display:grid;gap:4px;font-size:15px}
+</style>
+<section class="eng" id="vEng" hidden>
+  <div class="panel">
+    <div><span class="h">১. কোন ইঞ্জিন</span><div class="ecards" id="eList"></div></div>
+    <div class="opts">
+      <label>Gemini কোন ভাষায় কথা বলবে<select id="eLang"><option value="bn">বাংলা</option><option value="en">English</option></select></label>
+      <label>আউটপুট<select id="eOut"><option value="both">ছবি + প্রম্পট দুটোই</option><option value="image">সরাসরি ছবি</option><option value="prompt">শুধু প্রম্পট</option></select></label>
+      <label>প্রম্পট কোন টুলের জন্য<select id="eTool"><option value="any">যেকোনো / Gemini</option><option value="mj">Midjourney</option><option value="leo">Leonardo AI</option><option value="sd">Stable Diffusion</option></select></label>
+      <label>প্রতিবার কয়টা ভ্যারিয়েশন<select id="eVar"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option></select></label>
+    </div>
+    <label class="sw" style="font-weight:500"><input type="checkbox" id="eKeys"> জেনারেটরে বাছা স্টাইল কিওয়ার্ডগুলোও যোগ করো</label>
+    <button class="go" id="eCopy">সিস্টেম প্রম্পট কপি করুন</button>
+  </div>
+  <div class="out">
+    <div class="ohead"><div><h2 id="eTitle">ইঞ্জিন</h2><p id="eSub"></p></div></div>
+    <div class="box"><span class="h">কীভাবে ব্যবহার করবেন</span>
+      <ol class="steps"><li>বাম পাশে ইঞ্জিন বেছে “সিস্টেম প্রম্পট কপি করুন” চাপুন।</li><li>Gemini-তে নতুন চ্যাট খুলে পেস্ট করে পাঠান — Gemini প্রশ্ন করবে।</li><li>উত্তর দিন, চাইলে রেফারেন্স ছবি আপলোড করুন — ব্যস।</li><li>বারবার ব্যবহার করতে চাইলে Gemini-তে একটা <b>Gem</b> বানিয়ে Instructions ঘরে এটা পেস্ট করে রাখুন।</li></ol></div>
+    <pre class="sysp" id="eText"></pre>
+  </div>
+</section>
+<div class="toast" id="toast"></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}};
+
+/* ---------- Categories ---------- */
+const CATS=[
+{id:'dwall',bn:'ডেস্কটপ ওয়ালপেপার',en:'Desktop wallpaper',ar:'16:9',real:1,lead:['ultra-detailed desktop wallpaper','breathtaking 8K desktop wallpaper','cinematic widescreen wallpaper'],comp:['wide cinematic composition with calm negative space on the left for desktop icons','panoramic layout with the subject on the right third','balanced wide composition with layered foreground, midground and background'],fin:'8K UHD resolution, sharp edge-to-edge detail, no text, no watermark',subs:['প্রকৃতি দৃশ্য','মহাকাশ','মিনিমাল','অ্যাবস্ট্রাক্ট','রাতের শহর','ইসলামিক','ফ্যান্টাসি','গ্রামবাংলা']},
+{id:'mwall',bn:'মোবাইল ওয়ালপেপার',en:'Mobile wallpaper',ar:'9:16',real:1,lead:['stunning vertical phone wallpaper','premium mobile lock-screen wallpaper','aesthetic vertical smartphone wallpaper'],comp:['vertical composition with the subject in the lower-middle and open space at the top for the clock','tall portrait framing, subject centered, uncluttered bottom area for app icons','vertical layout with strong leading lines drawing the eye upward'],fin:'high resolution 1440x3200, crisp detail, no text, no watermark',subs:['অ্যামোলেড কালো','মিনিমাল','কিউট','প্রকৃতি','নিয়ন গ্রেডিয়েন্ট','গ্লাস অ্যাবস্ট্রাক্ট','অ্যানিমে','গাড়ি']},
+{id:'photo',bn:'ফটো (রিয়ালিস্টিক)',en:'Realistic photo',ar:'3:2',real:1,lead:['award-winning professional photograph','hyper-realistic photograph','documentary-style photograph'],comp:['rule-of-thirds composition with shallow depth of field','eye-level close framing with a softly blurred background','low-angle hero shot that makes the subject feel powerful'],fin:'true-to-life textures, natural material detail, 8K, RAW photo',subs:['পোর্ট্রেট','ওয়াইল্ডলাইফ','স্ট্রিট','খাবার','ল্যান্ডস্কেপ','ম্যাক্রো','গ্রামের জীবন']},
+{id:'editorial',bn:'এডিটোরিয়াল ফটো',en:'Editorial photo',ar:'4:5',real:1,lead:['magazine editorial photograph','candid press-style editorial frame','fashion editorial photograph'],comp:['candid mid-moment framing, slightly off-center','full-body editorial framing with strong posture','tight editorial portrait with a clean background'],fin:'authentic unposed feel, natural skin and fabric texture, magazine print quality',subs:['ফ্যাশন','স্ট্রিট স্টাইল','ইভেন্ট','লাইফস্টাইল','খাবার ম্যাগাজিন']},
+{id:'cine',bn:'সিনেমাটিক স্টিল',en:'Cinematic still',ar:'21:9',real:1,lead:['cinematic film still','anamorphic movie frame','dramatic film scene still'],comp:['anamorphic widescreen framing with deep perspective','lonely subject small in a vast frame','tense medium shot with layered background action'],fin:'anamorphic lens flare, oval bokeh, subtle film grain, professional color grade',subs:['থ্রিলার','সাই-ফাই','ঐতিহাসিক','রোমান্স','হরর','ডকুমেন্টারি']},
+{id:'illus',bn:'ডিজিটাল ইলাস্ট্রেশন',en:'Illustration',ar:'4:3',lead:['richly detailed digital illustration','beautiful hand-painted digital artwork','storybook-quality illustration'],comp:['dynamic diagonal composition','centered storytelling composition with a clear focal point','layered scene with depth and atmospheric perspective'],fin:'confident brushwork, rich textures, highly detailed',subs:['শিশুদের বই','গ্রামবাংলা','ফ্যান্টাসি','বইয়ের কভার','কনসেপ্ট আর্ট']},
+{id:'r3d',bn:'৩ডি রেন্ডার',en:'3D render',ar:'1:1',lead:['adorable 3D render','high-end 3D rendered scene','stylized 3D character render'],comp:['centered hero composition on a soft gradient backdrop','three-quarter view with gentle perspective','isometric diorama composition'],fin:'soft global illumination, subsurface scattering, smooth clay-like materials, 4K render',subs:['কিউট ক্যারেক্টার','আইসোমেট্রিক রুম','ক্লে স্টাইল','ডায়োরামা','মিনিয়েচার']},
+{id:'vector',bn:'ভেক্টর / ফ্ল্যাট',en:'Vector flat',ar:'1:1',iso:1,lead:['clean flat vector illustration','modern minimalist vector art','flat graphic illustration'],comp:['centered subject isolated on a plain white background','simple balanced composition with clear silhouettes','icon-like centered layout'],fin:'flat colors, crisp clean shapes, smooth outlines, no gradients, no text, isolated on white background',subs:['ক্যারেক্টার','আইকন সেট','ইনফোগ্রাফিক','ব্যাকগ্রাউন্ড']},
+{id:'sticker',bn:'স্টিকার',en:'Sticker',ar:'1:1',iso:1,lead:['cute die-cut sticker design','vibrant kawaii sticker','bold cartoon sticker illustration'],comp:['centered single character with a thick white border','compact rounded silhouette','playful centered pose'],fin:'thick white die-cut border, bold outlines, vibrant flat colors, isolated on plain background, print ready',subs:['কিউট প্রাণী','মিম স্টাইল','খাবার','ইমোজি স্টাইল','বাংলা মজা']},
+{id:'tshirt',bn:'টি-শার্ট ডিজাইন',en:'T-shirt design',ar:'1:1',iso:1,lead:['bold t-shirt graphic design','vintage retro t-shirt print','striking streetwear graphic'],comp:['centered emblem-style composition','badge layout with strong silhouette','dynamic centered illustration'],fin:'high contrast, limited color palette, clean edges, isolated on a solid background, print-ready',subs:['রেট্রো','স্ট্রিটওয়্যার','মজার','মিনিমাল লাইন আর্ট']},
+{id:'poster',bn:'মুভি / পোস্টার',en:'Poster',ar:'2:3',lead:['dramatic movie-style poster artwork','eye-catching vintage travel poster','modern graphic poster art'],comp:['bold vertical composition with the subject dominating the frame and space at the top for a title','symmetrical poster layout','striking silhouette against a large sky'],fin:'strong graphic impact, rich colors, high detail, no text',subs:['অ্যাকশন মুভি','ভিন্টেজ ট্রাভেল','মিনিমাল','সুইস স্টাইল','বিজ্ঞাপন']},
+{id:'thumb',bn:'ইউটিউব থাম্বনেইল',en:'YouTube thumbnail',ar:'16:9',lead:['high-impact YouTube thumbnail image','bold click-worthy thumbnail scene','vibrant thumbnail photo'],comp:['subject large on the right with empty space on the left for a title','extreme close-up with an exaggerated expression','split composition showing a before and after'],fin:'very high contrast, saturated colors, crisp subject separation, readable at small size, no text',subs:['রিঅ্যাকশন','রান্না','ভ্রমণ','টেক রিভিউ','গেমিং','গল্প']},
+{id:'social',bn:'ফেসবুক / সোশ্যাল পোস্ট',en:'Social post',ar:'4:5',lead:['scroll-stopping social media image','eye-catching Facebook post visual','aesthetic Instagram-style image'],comp:['centered subject with clean space at the top for a caption','bold close framing that fills the feed','flat lay arrangement with balanced spacing'],fin:'bright, clean, punchy colors, mobile-friendly, no text',subs:['শুভেচ্ছা','অফার','মোটিভেশন','খাবার','ঈদ','পহেলা বৈশাখ']},
+{id:'icon',bn:'আইকন / অ্যাপ আইকন',en:'App icon',ar:'1:1',iso:1,lead:['polished app icon','glossy 3D app icon','minimal modern icon'],comp:['centered symbol inside a rounded square','single bold symbol with a soft shadow','simple recognizable silhouette'],fin:'rounded square, soft gradient background, clean, readable at small size, no text',subs:['3ডি গ্লসি','ফ্ল্যাট','লাইন আইকন','গ্লাসমরফিজম']},
+{id:'logo',bn:'লোগো / মাসকট',en:'Logo mascot',ar:'1:1',iso:1,lead:['clean mascot logo design','modern emblem logo','friendly brand mascot illustration'],comp:['centered mascot head with bold outline','circular emblem layout','simple geometric mark'],fin:'vector style, limited colors, scalable, isolated on white background, no text',subs:['ক্যাফে','গেমিং টিম','শিশুদের দোকান','টেক','কৃষি']},
+{id:'coloring',bn:'কালারিং বুক পেজ',en:'Coloring page',ar:'3:4',iso:1,lead:['coloring book page','kids coloring page line art','detailed adult coloring page'],comp:['single large subject filling the page','subject with a simple background scene','decorative frame of patterns around the subject'],fin:'clean black outlines only, pure white background, no shading, no gray, no color, closed shapes easy to color',subs:['শিশুদের জন্য','মান্ডালা','প্রাণী','গাড়ি','ফুল']},
+{id:'anime',bn:'অ্যানিমে',en:'Anime',ar:'16:9',lead:['beautiful anime-style artwork','hand-painted anime film still','vibrant anime key visual'],comp:['cinematic wide shot with a lush painted background','emotional mid shot with wind and movement','dramatic low-angle shot with a towering sky'],fin:'clean line art, painterly backgrounds, soft cel shading, detailed',subs:['গ্রামের বিকেল','ফ্যান্টাসি','স্কুল','বৃষ্টি','রাতের আকাশ']},
+{id:'fantasy',bn:'ফ্যান্টাসি / ডার্ক',en:'Fantasy art',ar:'16:9',lead:['epic fantasy concept art','mythical high-fantasy painting','otherworldly dark-fantasy artwork'],comp:['epic wide shot showing scale','heroic low-angle composition','mysterious composition with a glowing focal point'],fin:'intricate detail, volumetric light, matte painting quality, 8K',subs:['ড্রাগন','জাদুর বন','প্রাচীন দুর্গ','পৌরাণিক প্রাণী','সাইবারপাঙ্ক শহর']},
+{id:'cartoon',bn:'২ডি কার্টুন',en:'2D cartoon',ar:'16:9',lead:['charming 2D cartoon illustration','funny flat 2D animation frame','colorful children\'s cartoon scene'],comp:['clear readable staging with the character in the center','wide establishing shot of the scene','expressive close-up for comedy'],fin:'bold outlines, flat bright colors, exaggerated expressions, clean background',subs:['গ্রামের মজা','প্রাণী কমেডি','শিশুদের গল্প','ইসলামিক গল্প']},
+{id:'pattern',bn:'সিমলেস প্যাটার্ন',en:'Seamless pattern',ar:'1:1',iso:1,lead:['seamless repeating pattern','elegant tileable surface pattern','playful all-over print pattern'],comp:['evenly spaced repeating motifs','tossed motif layout with balanced spacing','dense decorative repeat'],fin:'perfectly tileable, seamless edges, flat colors, textile ready',subs:['ফুল','প্রাণী','জ্যামিতিক','নকশী কাঁথা','ঈদ']},
+{id:'product',bn:'প্রোডাক্ট / বিজ্ঞাপন',en:'Product shot',ar:'4:5',real:1,lead:['premium studio product photograph','luxury advertising product shot','clean e-commerce product photo'],comp:['centered product on a minimal podium','floating product with splash elements','top-down flat lay'],fin:'studio softbox lighting, crisp reflections, color-accurate, no logos, no text',subs:['কসমেটিক','পানীয়','খাবার','গ্যাজেট','হ্যান্ডিক্রাফট','গাড়ি']}
+];
+const STYLES=[['auto','অটো (ক্যাটাগরি অনুযায়ী)'],['photorealistic','ফটোরিয়ালিস্টিক'],['cinematic film still','সিনেমাটিক'],['digital painting','ডিজিটাল পেইন্টিং'],['soft watercolor painting','জলরং'],['classic oil painting','তেলরং'],['3D animated movie style','৩ডি অ্যানিমেশন'],['anime style','অ্যানিমে'],['flat vector','ফ্ল্যাট ভেক্টর'],['minimalist','মিনিমাল'],['surreal art','সুররিয়াল'],['cyberpunk neon','সাইবারপাঙ্ক'],['vintage film photography','ভিন্টেজ ফিল্ম'],['low poly','লো পলি'],['layered paper cut art','পেপার কাট'],['isometric','আইসোমেট্রিক'],['fine line art','লাইন আর্ট'],['Bengali folk art inspired','বাংলা লোকশিল্প']];
+const MOODS=[['auto','অটো'],['cheerful','আনন্দময়'],['calm and peaceful','শান্ত'],['dramatic','নাটকীয়'],['mysterious','রহস্যময়'],['epic','মহাকাব্যিক'],['cozy','আরামদায়ক'],['dark and moody','অন্ধকার'],['dreamy','স্বপ্নময়'],['funny and playful','মজার'],['nostalgic','নস্টালজিক']];
+const LIGHTS=[['auto','অটো'],['warm golden hour sunlight','গোল্ডেন আওয়ার'],['soft diffused daylight','নরম দিনের আলো'],['professional studio lighting','স্টুডিও'],['glowing neon lights','নিয়ন'],['cool moonlight','চাঁদের আলো'],['dramatic rim lighting','রিম লাইট'],['misty morning light with god rays','কুয়াশার ভোর'],['blue hour twilight','ব্লু আওয়ার'],['candle and lantern glow','প্রদীপের আলো']];
+const PALS=[['auto','অটো'],['vibrant saturated','উজ্জ্বল'],['soft pastel','প্যাস্টেল'],['earthy natural','মাটির রং'],['monochrome','মনোক্রোম'],['warm orange and red','উষ্ণ'],['cool blue and teal','ঠান্ডা'],['black and gold','কালো-সোনালী'],['teal and orange cinematic','টিল-অরেঞ্জ'],['lush green and gold','সবুজ-সোনালী']];
+const ARS=['auto','16:9','9:16','1:1','4:5','3:4','3:2','2:3','21:9','9:21'];
+const FMTS=[['plain','সাধারণ (Gemini/ChatGPT)'],['mj','Midjourney'],['leo','Leonardo AI'],['sd','Stable Diffusion'],['json','JSON']];
+
+/* ---------- Style library (A) ---------- */
+const KG=[
+['light','আলো',[['golden hour','সূর্য ডোবার আগের উষ্ণ সোনালী আলো'],['blue hour','সন্ধ্যার নীলচে আলো'],['soft overcast light','মেঘলা দিনের নরম আলো'],['harsh midday sun with hard shadows','দুপুরের কড়া রোদ, গাঢ় ছায়া'],['rim lighting','পেছন থেকে কিনারায় আলো'],['Rembrandt lighting','গালে ত্রিভুজ আলো — পোর্ট্রেট'],['backlit silhouette','পেছনে আলো, সামনে কালো অবয়ব'],['volumetric god rays','মেঘ/গাছ ভেদ করা আলোর রেখা'],['neon glow','নিয়ন বাতির আভা'],['candlelight','মোমবাতির আলো'],['soft moonlight','চাঁদের আলো'],['large softbox studio light','স্টুডিও সফটবক্স'],['butterfly lighting','নাকের নিচে প্রজাপতি ছায়া'],['split lighting','অর্ধেক মুখে আলো'],['bioluminescent glow','নিজে জ্বলা নীল আভা'],['window light','জানালা দিয়ে আসা আলো'],['warm firelight','আগুনের আলো'],['lightning flash','বিদ্যুৎ চমক'],['cinematic lighting','সিনেমার মতো আলো'],['ethereal glow','স্বপ্নিল জাদুকরী আভা'],['on-camera flash','সরাসরি ফ্ল্যাশ — প্রেস ফটোর মতো']]],
+['cam','ক্যামেরা/লেন্স',[['Canon EOS R5, 85mm f/1.2','পোর্ট্রেটের সেরা লেন্স'],['Sony A7R V, 35mm f/1.4','স্ট্রিট ও স্টোরি'],['Nikon Z9, 50mm f/1.8','স্বাভাবিক চোখের মতো'],['Fujifilm GFX100, medium format','অতিরিক্ত ডিটেইল'],['Leica M11, 35mm','ক্লাসিক স্ট্রিট লুক'],['Hasselblad X2D','লাক্সারি কালার'],['iPhone 15 Pro main camera, 24mm','মোবাইলে তোলা আসল লুক'],['DJI Mavic 3 drone','আকাশ থেকে'],['GoPro action camera','অ্যাকশন/ওয়াইড'],['100mm macro lens','খুব কাছ থেকে'],['14mm ultra-wide lens','বিশাল দৃশ্য'],['400mm telephoto lens','দূর থেকে, ব্যাকগ্রাউন্ড চাপা'],['Kodak Portra 400 film','উষ্ণ ফিল্ম রং'],['Fuji Velvia 50 slide film','গাঢ় প্রকৃতির রং'],['Ilford HP5 black and white film','সাদা-কালো ফিল্ম'],['Polaroid instant photo','পোলারয়েড'],['tilt-shift lens','মিনিয়েচার খেলনা লুক'],['fisheye lens','গোল বাঁকা দৃশ্য'],['anamorphic lens','সিনেমার ওভাল বোকে']]],
+['shot','শট/অ্যাঙ্গেল',[['extreme close-up','খুব কাছ থেকে'],['close-up portrait','মুখের ক্লোজআপ'],['medium shot','কোমর পর্যন্ত'],['full body shot','পুরো শরীর'],['wide establishing shot','পুরো পরিবেশসহ'],['aerial bird\'s-eye view','উপর থেকে'],['top-down flat lay','টেবিলের উপর থেকে'],['low-angle hero shot','নিচ থেকে — শক্তিশালী'],['high-angle shot','উপর থেকে তির্যক'],['dutch angle','হেলানো ফ্রেম'],['over-the-shoulder shot','কাঁধের উপর দিয়ে'],['first-person POV','নিজের চোখে দেখা'],['symmetrical center framing','একদম মাঝখানে, সমান দুই পাশ'],['rule of thirds','তিন ভাগের নিয়ম'],['reflection in water','পানিতে প্রতিবিম্ব'],['panoramic view','প্যানোরামা'],['candid mid-moment','হঠাৎ তোলা মুহূর্ত']]],
+['pal','রঙ প্যালেট',[['teal and orange','সিনেমার টিল-কমলা'],['pastel candy colors','নরম ক্যান্ডি রং'],['earthy terracotta tones','মাটির রং'],['monochrome blue','শুধু নীলের শেড'],['black and gold luxury','কালো-সোনালী রাজকীয়'],['emerald and gold','পান্না সবুজ-সোনালী'],['sunset gradient pink orange purple','সূর্যাস্ত গ্রেডিয়েন্ট'],['muted vintage tones','ফিকে পুরনো রং'],['neon pink and cyan','নিয়ন গোলাপি-সায়ান'],['warm autumn palette','শরতের উষ্ণ রং'],['icy white and silver','বরফ সাদা-রুপালী'],['forest green and brown','বনের সবুজ-বাদামী'],['desaturated film look','হালকা ফিকে ফিল্ম'],['high-contrast black and white','সাদা-কালো কড়া'],['red and black dramatic','লাল-কালো নাটকীয়'],['moss sage and dusty rose','শ্যাওলা-সবুজ ও ধূসর গোলাপি']]],
+['art','আর্ট স্টাইল',[['Art Deco','১৯২০-এর জ্যামিতিক রাজকীয়'],['Art Nouveau','লতানো ফুলেল নকশা'],['Ukiyo-e woodblock print','জাপানি কাঠখোদাই'],['watercolor','জলরং'],['thick impasto oil paint','মোটা তুলির তেলরং'],['gouache','গোয়াশ'],['charcoal sketch','কাঠকয়লা স্কেচ'],['ink line art','কালি রেখাচিত্র'],['layered paper cut','স্তরে স্তরে কাগজ'],['low poly','ত্রিভুজ টুকরো'],['pixel art','পিক্সেল গেম'],['claymation','মাটির পুতুল'],['stained glass','রঙিন কাচ'],['mosaic','মোজাইক টাইল'],['origami','কাগজ ভাঁজ'],['double exposure','দুই ছবি মিশে'],['vaporwave','ভেপারওয়েভ'],['synthwave retro','৮০-এর রেট্রো নিয়ন'],['cyberpunk','সাইবারপাঙ্ক'],['steampunk','স্টিমপাঙ্ক'],['solarpunk','সবুজ ভবিষ্যৎ'],['Bauhaus poster','বাউহাউস পোস্টার'],['Bengali rickshaw art','রিকশা আর্ট'],['nakshi kantha embroidery motifs','নকশী কাঁথা'],['alpona floor art motifs','আলপনা'],['Mughal miniature painting','মোগল মিনিয়েচার'],['surrealism','স্বপ্নের মতো অদ্ভুত'],['bento box layout','বেন্টো বক্স গ্রিড'],['anthropomorphic','মানুষের মতো প্রাণী']]],
+['magic','ম্যাজিক শব্দ',[['award-winning photography','পুরস্কারজয়ী মান'],['hyper-detailed','অতিরিক্ত ডিটেইল'],['ultra realistic','একদম বাস্তব'],['editorial fashion','ফ্যাশন ম্যাগাজিন'],['magazine cover quality','কভার মানের'],['ethereal','অপার্থিব'],['dreamy bokeh','স্বপ্নিল ঝাপসা আলো'],['fine film grain','হালকা দানা'],['HDR','HDR'],['long exposure light trails','আলোর রেখা'],['motion blur','গতির ঝাপসা'],['shallow depth of field','ব্যাকগ্রাউন্ড ঝাপসা'],['iridescent','রংধনু চকচকে'],['holographic','হলোগ্রাফিক'],['translucent glass','স্বচ্ছ কাচ'],['ethereal neon gradient','নিয়ন গ্রেডিয়েন্ট আভা'],['matte painting','ম্যাট পেইন্টিং'],['phantasmagorical','মায়াবী অদ্ভুত'],['tiny miniature world','খুদে পৃথিবী'],['subtle chromatic aberration','কিনারায় হালকা রং ছড়ানো']]]
+];
+const KMAP={};for(const [g,,items] of KG)for(const [en] of items)KMAP[en]=g;
+
+/* ---------- Real camera (B) ---------- */
+const RC={
+pro:[['RAW photo, Canon EOS R5 with RF 85mm f/1.2L at f/1.8, 1/500s, ISO 200'],['RAW photo, Sony A7R V with 35mm f/1.4 GM at f/2.8, 1/250s, ISO 400'],['RAW photo, Nikon Z9 with 50mm f/1.8 at f/2, 1/320s, ISO 800'],['Fujifilm GFX100 II medium format, 110mm f/2 at f/2.8, 1/200s, ISO 100']],
+phone:[['iPhone 15 Pro main camera, 24mm equivalent f/1.78, Smart HDR, handheld snapshot'],['Samsung Galaxy S24 Ultra photo, wide lens, auto HDR, handheld'],['Google Pixel 8 Pro night sight photo, handheld']],
+film:[['shot on 35mm film, Kodak Portra 400, Canon AE-1, 50mm lens'],['shot on Fuji Velvia 50 slide film, medium format Pentax 67'],['shot on Ilford HP5 black and white film, Leica M6, 35mm lens']],
+drone:[['aerial photo from DJI Mavic 3 Pro drone, 24mm Hasselblad camera, f/2.8, 1/1000s'],['high-altitude drone photograph, wide lens, crisp aerial detail']]};
+const FLAWS={pro:['natural fine grain','slight lens vignetting','tiny dust particles catching the light','subtle chromatic aberration at the edges','realistic uneven textures, nothing airbrushed','slightly imperfect handheld framing'],
+phone:['HDR tone-mapping flattening the highlights','slightly over-sharpened edges','warm auto white balance','faint halo around backlit edges','small motion blur in moving parts','the exact texture of a real phone snapshot'],
+film:['visible organic film grain','soft halation around highlights','slightly faded blacks','gentle color shift of real film stock','light leak at one edge'],
+drone:['slight atmospheric haze in the distance','natural lens distortion at the edges','tiny motion blur on moving water']};
+const PSTY=[['ugc','UGC রিয়েল','UGC realism: a casual, authentic photo taken by an ordinary person, unplanned framing'],['iphone','আইফোন ছবি','iPhone photography look: computational HDR, deep phone depth of field'],['paparazzi','প্যাপারাজি','paparazzi style: long telephoto shot from a distance, candid, partly blocked foreground'],['cinematic','সিনেমাটিক','cinematic look: motivated lighting, anamorphic framing, film color grade'],['imax','IMAX','IMAX large-format look: immense scale, extreme clarity, vast depth'],['luxury','লাক্সারি এডিটোরিয়াল','luxury editorial: high-fashion magazine polish, refined styling'],['found','ফাউন্ড ফুটেজ','found-footage still: low-fi camcorder frame, compression noise, awkward framing'],['dslr','প্রো DSLR','professional DSLR photograph: precise focus, clean exposure'],['analog','অ্যানালগ 35mm','analog 35mm film photograph: organic grain, film color'],['match','রেফারেন্সের মতো','match the photographic style of the uploaded reference image']];
+const RLTXT=['','একটু আর্টিস্টিক, মসৃণ','পরিষ্কার পেশাদার ছবি','বাস্তব, হালকা খুঁত','খুব বাস্তব — AI লুক নেই','একদম ফোনে তোলা আসল মুহূর্ত'];
+const REFT={person:'person',character:'character',animal:'animal',product:'product',place:'location',style:'style'};
+const REFK=[['face','মুখ/চেহারা','face and identity'],['hair','চুল','hairstyle'],['outfit','পোশাক','outfit'],['body','শরীরের গড়ন','body shape and proportions'],['marks','রং ও দাগ','colors and markings'],['prod','প্রোডাক্টের আকার ও ডিটেইল','product shape and every detail'],['bg','ব্যাকগ্রাউন্ড','background and location'],['pose','ভঙ্গি','pose']];
+function refLine(){if(!S.ref.on)return '';if(S.ref.type==='style')return 'Match the style, colors and lighting of the uploaded reference image, but create a new image';
+ const k=REFK.filter(x=>S.ref.keep.includes(x[0])).map(x=>x[2]);
+ return `Use the uploaded reference image as the ${REFT[S.ref.type]} reference${k.length?`, keep exactly the same ${k.join(', ')}`:''}, change only what this prompt describes`}
+
+/* ---------- Bengali → English ---------- */
+const PHR=[[/(এক|দুই|দু|তিন|চার|পাঁচ)\s*মাথা\s*(ওয়ালা|ওয়ালী|যুক্ত)?/g,m=>({এক:'one',দুই:'two',দু:'two',তিন:'three',চার:'four',পাঁচ:'five'}[m.match(/এক|দুই|দু|তিন|চার|পাঁচ/)[0]])+'-headed '],
+[/ডানা\s*(ওয়ালা|ওয়ালী|যুক্ত)/g,'winged '],[/শিং\s*(ওয়ালা|ওয়ালী|যুক্ত)/g,'horned '],[/সূর্য\s*অস্ত/g,'sunset '],[/গ্রাম\s*বাংলা(র)?/g,'rural Bangladesh '],[/ধান\s*ক্ষেত/g,'paddy field '],[/(ওয়ালা|ওয়ালী|যুক্ত)/g,'with ']];
+const D={গরু:'cow',ছাগল:'goat',বিড়াল:'cat',বিলাই:'cat',কুকুর:'dog',হাঁস:'duck',মুরগি:'chicken',মোরগ:'rooster',ঘোড়া:'horse',হাতি:'elephant',বাঘ:'tiger',সিংহ:'lion',হরিণ:'deer',বানর:'monkey',পাখি:'bird',ময়ূর:'peacock',প্রজাপতি:'butterfly',মাছ:'fish',সাপ:'snake',ব্যাঙ:'frog',ভালুক:'bear',খরগোশ:'rabbit',শিয়াল:'fox',পেঁচা:'owl',ঈগল:'eagle',মহিষ:'water buffalo',ভেড়া:'sheep',উট:'camel',ড্রাগন:'dragon',জিরাফ:'giraffe',তিমি:'whale',কচ্ছপ:'turtle',কাক:'crow',টিয়া:'parrot',জেব্রা:'zebra',ইঁদুর:'mouse',বাছুর:'calf',ছানা:'baby',চিতা:'cheetah',নেকড়ে:'wolf',পান্ডা:'panda',
+পাহাড়:'mountains',নদী:'river',সমুদ্র:'ocean',সাগর:'sea',বন:'forest',জঙ্গল:'jungle',গাছ:'tree',ফুল:'flowers',গোলাপ:'rose',পদ্ম:'lotus',শাপলা:'water lily',আকাশ:'sky',মেঘ:'clouds',বৃষ্টি:'rain',তুষার:'snow',চাঁদ:'moon',সূর্য:'sun',সূর্যাস্ত:'sunset',সূর্যোদয়:'sunrise',তারা:'stars',গ্রাম:'village',শহর:'city',মাঠ:'field',ঝর্ণা:'waterfall',মরুভূমি:'desert',লেক:'lake',দ্বীপ:'island',সৈকত:'beach',রাত:'night',ভোর:'dawn',কুয়াশা:'fog',রংধনু:'rainbow',মহাকাশ:'outer space',গ্রহ:'planet',ছায়াপথ:'galaxy',পাড়:'bank',পুকুর:'pond',বাগান:'garden',রাস্তা:'road',পথ:'path',পানি:'water',আগুন:'fire',বরফ:'ice',বসন্ত:'spring',শীত:'winter',বর্ষা:'monsoon',মঙ্গল:'Mars',
+গাড়ি:'car',বাইক:'motorbike',সাইকেল:'bicycle',রিকশা:'rickshaw',নৌকা:'boat',জাহাজ:'ship',ট্রেন:'train',বিমান:'airplane',রকেট:'rocket',বাড়ি:'house',মসজিদ:'mosque',দুর্গ:'castle',কুঁড়েঘর:'thatched hut',ঘর:'house',বই:'book',কফি:'coffee',চা:'tea',কাপ:'cup',ফল:'fruits',আম:'mango',কাঁঠাল:'jackfruit',খাবার:'food',বিরিয়ানি:'biryani',পিঠা:'pitha rice cakes',কেক:'cake',ল্যাপটপ:'laptop',মোবাইল:'smartphone',ঘড়ি:'clock',প্রদীপ:'oil lamp',হারিকেন:'lantern',ছাতা:'umbrella',জুতা:'sneakers',
+মেয়ে:'girl',ছেলে:'boy',শিশু:'child',বাচ্চা:'child',মানুষ:'person',কৃষক:'farmer',বৃদ্ধ:'old man',মহিলা:'woman',পুরুষ:'man',জেলে:'fisherman',রাজা:'king',রানী:'queen',পরী:'fairy',রোবট:'robot',নভোচারী:'astronaut',যোদ্ধা:'warrior',দাদা:'grandfather',দাদি:'grandmother',
+বড়:'big',ছোট:'small',বিশাল:'giant',সুন্দর:'beautiful',লাল:'red',নীল:'blue',সবুজ:'green',হলুদ:'yellow',কালো:'black',সাদা:'white',সোনালী:'golden',সোনালি:'golden',গোলাপি:'pink',বেগুনি:'purple',কমলা:'orange',রঙিন:'colorful',উড়ন্ত:'flying',জ্বলন্ত:'burning',ঝলমলে:'glowing',কিউট:'cute',মজার:'funny',রাগী:'angry',হাসছে:'smiling',নাচছে:'dancing',ঘুমন্ত:'sleeping',খাচ্ছে:'eating',দৌড়াচ্ছে:'running',পড়ছে:'reading',খেলছে:'playing',বসে:'sitting',দাঁড়িয়ে:'standing',চালাচ্ছে:'riding',গাইছে:'singing',কাঁদছে:'crying',ঘুমাচ্ছে:'sleeping',উড়ছে:'flying',পুরানো:'old',পুরনো:'old',প্রাচীন:'ancient',জাদুকরী:'magical',জাদুর:'magical',ভুতুড়ে:'haunted',শান্ত:'calm',মিনিমাল:'minimal',নিয়ন:'neon',কাঁচের:'glass',
+এবং:'and',ও:'and',সাথে:'with',নিয়ে:'with',উপর:'on',উপরে:'on top of',নিচে:'under',মধ্যে:'in',পাশে:'beside',ভিতরে:'inside',মাথা:'head',চোখ:'eyes',ডানা:'wings',শিং:'horns',লেজ:'tail',পা:'legs',একটি:'a',একটা:'a',এক:'one',দুই:'two',তিন:'three',চার:'four',পাঁচ:'five',অনেক:'many',মাঝে:'in the middle of'};
+const SUF=['গুলোর','গুলো','দের','টির','টার','য়ের','এর','তে','টি','টা','র','ে','য়'];
+const BN=/[ঀ-৿]/;
+function tr(s){let t=' '+s.trim()+' ',miss=[];for(const [re,rep] of PHR)t=t.replace(re,typeof rep==='string'?' '+rep:(m)=>' '+rep(m));
+ const out=t.split(/\s+/).filter(Boolean).map(w=>{if(!BN.test(w))return w;if(D[w])return D[w];for(const s of SUF){if(w.endsWith(s)&&D[w.slice(0,-s.length)])return D[w.slice(0,-s.length)]}miss.push(w);return w});
+ const SUBJ=(KINDS.animal.w+' '+KINDS.person.w).split(' '),VB=/ing$/;
+ for(let i=2;i<out.length;i++){if(VB.test(out[i])&&!VB.test(out[i-1])&&SUBJ.includes(out[i-2])){const v=out[i];out[i]=out[i-1];out[i-1]=v}}
+ return {text:out.join(' ').replace(/eating (tea|coffee|water|milk|juice)/g,'drinking $1').replace(/\bwith with\b/g,'with').replace(/\s+/g,' ').trim(),miss}}
+
+/* ---------- Subject knowledge ---------- */
+const KINDS={
+animal:{w:'cow goat cat dog duck chicken rooster horse elephant tiger lion deer monkey bird peacock butterfly fish snake frog bear rabbit fox owl eagle buffalo sheep camel giraffe whale turtle crow parrot zebra mouse calf puppy kitten wolf panda penguin cheetah',d:['detailed realistic fur and skin texture','expressive, soulful eyes','anatomically believable proportions'],a:['standing proudly','grazing peacefully','looking curiously toward the viewer','walking slowly through the scene','resting calmly','turning its head with alert ears'],e:['a lush green paddy field in rural Bangladesh','a misty meadow at sunrise','the bank of a calm river with tall grass','a quiet village courtyard with a thatched hut','an open grassland under a dramatic sky','a dusty village path lined with banana trees']},
+person:{w:'girl boy child person farmer man woman fisherman king queen fairy astronaut warrior grandfather grandmother student',d:['natural realistic facial features','detailed clothing fabric and folds','genuine, believable expression'],a:['smiling warmly','looking thoughtfully into the distance','walking toward the camera','working with focused hands','laughing naturally'],e:['a peaceful Bangladeshi village','a bustling local market','a riverside at dusk','a cozy home interior','a vast open field']},
+nature:{w:'mountains river ocean sea forest jungle tree flowers rose lotus lily sky clouds rain snow moon sun sunset sunrise stars waterfall desert lake island beach galaxy planet space fog rainbow field',d:['intricate natural details','rich atmospheric depth','realistic water and sky reflections'],a:['stretching toward the horizon','framed by foreground foliage','reflected in still water','under drifting clouds'],e:['a remote untouched valley','a wide open horizon','a serene highland landscape','a tropical coastline','a quiet countryside']},
+food:{w:'food biryani cake mango jackfruit fruits coffee tea cup pitha curry rice bread',d:['mouth-watering texture','steam rising gently','fresh glossy ingredients'],a:['beautifully plated','served on a rustic wooden table','arranged with fresh garnish'],e:['a rustic wooden kitchen table','a traditional clay plate setting','a bright cafe table by the window','a dark moody food-photography backdrop']},
+vehicle:{w:'car motorbike bicycle rickshaw boat ship train airplane rocket bus truck supercar',d:['accurate mechanical details','realistic reflections on metal and paint','fine surface wear'],a:['moving with motion blur in the background','parked elegantly','racing forward'],e:['a winding mountain road','a busy city street at night','a calm river at sunset','an empty open highway']},
+building:{w:'house mosque castle hut village city temple bridge tower palace room',d:['precise architectural detail','realistic materials and weathering','strong sense of scale'],a:['standing majestically','glowing with warm window lights','surrounded by nature'],e:['a quiet hilltop','a lively old town','a misty riverside','a starry night landscape']},
+object:{w:'book clock lamp lantern umbrella laptop smartphone sneakers',d:['fine material texture','precise small details','clean realistic reflections'],a:['placed as the hero object','resting on a surface','floating gently'],e:['a minimal tabletop','a cozy reading corner','a softly lit studio set']}};
+const WEIRD=/(\w+-headed|winged|giant|flying|glowing|dragon|fairy|robot|magical|haunted|burning)/i;
+function kindOf(s){const w=s.toLowerCase().split(/[^a-z-]+/);for(const k in KINDS){const set=KINDS[k].w.split(' ');if(w.some(x=>set.includes(x)||set.includes(x.replace(/s$/,''))))return k}return 'object'}
+const art=s=>/^(a|an|the|two|three|four|five|many|some)\s/i.test(s)||/s$/.test(s.split(' ').pop())?s:(/^[aeiou]/i.test(s)?'an ':'a ')+s;
+const CAM=['shot on Canon EOS R5, 85mm f/1.4 lens','shot on Sony A7R V, 35mm lens, f/2.8','shot on Nikon Z9, 50mm prime lens','telephoto 200mm lens, creamy bokeh','wide-angle 24mm lens, deep focus'];
+const ISO=['isolated on a pure white background','on a plain solid pastel background','on a clean plain background'];
+const NEG='text, letters, watermark, logo, signature, blurry, low quality, low resolution, jpeg artifacts, deformed, distorted, bad anatomy, extra limbs, mutated, cropped, out of frame, oversaturated';
+
+/* ---------- State & UI build ---------- */
+let S=Object.assign({cat:'mwall',fmt:'plain',keys:[],kTab:'light',real:false,camType:'pro',pst:[],rl:4,ref:{on:false,type:'person',keep:['face','hair']},eng:'real',eLang:'bn',eOut:'both',eTool:'any',eVar:'3',eKeys:false},ls.get('ups-state',{}));
+if(!CATS.some(c=>c.id===S.cat))S.cat='mwall';
+if(!FMTS.some(f=>f[0]===S.fmt))S.fmt='plain';
+if(!S.ref||typeof S.ref!=='object')S.ref={on:false,type:'person',keep:['face','hair']};if(!Array.isArray(S.ref.keep))S.ref.keep=[];if(!Array.isArray(S.pst))S.pst=[];S.rl=Math.min(5,Math.max(1,+S.rl||4));
+const save=()=>ls.set('ups-state',{cat:S.cat,fmt:S.fmt,keys:S.keys,kTab:S.kTab,real:S.real,camType:S.camType,pst:S.pst,rl:S.rl,ref:S.ref,eng:S.eng,eLang:S.eLang,eOut:S.eOut,eTool:S.eTool,eVar:S.eVar,eKeys:S.eKeys});
+const opt=a=>a.map(([v,l])=>`<option value="${esc(v)}">${esc(l)}</option>`).join('');
+$('style').innerHTML=opt(STYLES);$('mood').innerHTML=opt(MOODS);$('light').innerHTML=opt(LIGHTS);$('pal').innerHTML=opt(PALS);
+$('ar').innerHTML=ARS.map(a=>`<option value="${a}">${a==='auto'?'অটো':a}</option>`).join('');
+$('fmt').innerHTML=FMTS.map(([v,l])=>`<button data-f="${v}" aria-pressed="${S.fmt===v}">${l}</button>`).join('');
+$('realCam').checked=S.real;$('camType').value=S.camType;
+const cat=()=>CATS.find(c=>c.id===S.cat)||CATS[0];
+function drawCats(){$('cats').innerHTML=CATS.map(c=>`<button class="cat" data-c="${c.id}" aria-pressed="${S.cat===c.id}">${esc(c.bn)}<small>${esc(c.en)}</small></button>`).join('');
+ $('subs').innerHTML=cat().subs.map(s=>`<button class="chip" data-s="${esc(s)}">${esc(s)}</button>`).join('')}
+function drawK(){$('kTabs').innerHTML=KG.map(([g,bn,it])=>{const n=it.filter(([e])=>S.keys.includes(e)).length;return `<button role="tab" data-g="${g}" aria-selected="${S.kTab===g}">${bn}${n?' · '+n:''}</button>`}).join('');
+ const q=$('kq').value.trim().toLowerCase();
+ const items=q?KG.flatMap(x=>x[2]):KG.find(x=>x[0]===S.kTab)[2];
+ const f=items.filter(([e,b])=>!q||e.toLowerCase().includes(q)||b.includes(q));
+ $('kList').innerHTML=f.length?f.map(([e,b])=>`<button class="chip" data-k="${esc(e)}" aria-pressed="${S.keys.includes(e)}">${esc(e)}<small>${esc(b)}</small></button>`).join(''):'<p class="note">কিছু পাওয়া যায়নি।</p>';
+ $('kPicked').textContent=S.keys.length?`বাছা হয়েছে ${S.keys.length}টি: `+S.keys.join(', '):'কিছু বাছা হয়নি'}
+
+let manualEn=false;
+function syncEn(){if(manualEn)return;const r=tr($('subj').value);$('en').value=r.text;
+ $('trnote').className='note'+(r.miss.length?' warn':'');
+ $('trnote').textContent=r.miss.length?'এই শব্দগুলো অনুবাদ হয়নি: '+r.miss.join(', ')+' — ইংরেজি ঘরে নিজে ঠিক করে দিন।':'অনুবাদ ঠিক আছে কিনা দেখে নিন।'}
+
+/* ---------- Generator ---------- */
+function build(i,ctx){const {c,subj,K,o,envs,acts,comps,kp}=ctx;
+ const weird=WEIRD.test(subj);
+ const real=(c.real&&(o.style==='auto'||/photo|cinematic|film/.test(o.style)))||(S.real&&!c.iso);
+ const rc=S.real&&real;
+ const lead=o.style==='auto'?c.lead[i%c.lead.length]:(o.style+' '+c.en.toLowerCase());
+ let p=[];
+ if(S.ref.on)p.push(refLine());
+ if(rc){const t=S.camType==='mix'?['pro','phone','film','drone'][i%4]:S.camType;ctx.ct=t;p.push(RC[t][i%RC[t].length][0]);
+  const ps=PSTY.filter(x=>S.pst.includes(x[0])&&(x[0]!=='match'||S.ref.on));if(ps.length)p.push(ps.map(x=>x[2]).join('; '))}
+ if(c.id==='pattern')p.push(`${lead} featuring small charming ${subj} motifs`);
+ else p.push(`${lead} of ${art(subj)}`);
+ if(weird)p.push(real?'a surreal yet completely photorealistic creature with seamlessly blended, believable anatomy, as if photographed in real life':'a whimsical surreal creature with seamlessly blended anatomy and a charming personality');
+ if(o.detail>0&&c.id!=='coloring')p.push((real?K.d:K.d.map(x=>x.replace(/realistic /,''))).slice(0,o.detail+1).join(', '));
+ if(c.id!=='pattern'&&c.id!=='icon'&&c.id!=='logo')p.push(acts[i%acts.length]);
+ if(c.iso){if(c.id!=='pattern')p.push(ISO[i%ISO.length])}else p.push('set in '+envs[i%envs.length]);
+ p.push(kp.shot.length?kp.shot.join(', '):comps[i%comps.length]);
+ const L=kp.light.length?kp.light.join(' and '):o.light!=='auto'?o.light:(c.id==='product'?LIGHTS[3][0]:real?pick([LIGHTS[1],LIGHTS[2],LIGHTS[7],LIGHTS[8]])[0]:pick(LIGHTS.slice(1))[0]);
+ const M=o.mood!=='auto'?o.mood:(c.id==='cartoon'||c.id==='sticker'?'funny and playful':pick(MOODS.slice(1,9))[0]);
+ const P=kp.pal.length?kp.pal.join(' / '):o.pal!=='auto'?o.pal:pick(PALS.slice(1))[0];
+ if(c.id!=='coloring'){if(!c.iso||c.id==='icon')p.push(L);p.push(`${M} mood`,`${P} color palette`)}else p.push(`${M} mood`);
+ if(kp.art.length)p.push(kp.art.join(', ')+' style');
+ if(kp.cam.length&&!rc)p.push('shot on '+kp.cam.join(', '));else if(real&&!rc)p.push(CAM[i%CAM.length]);
+ if(kp.magic.length)p.push(kp.magic.join(', '));
+ if(o.detail>1&&!c.iso&&!rc)p.push(pick(['volumetric light and subtle atmospheric haze','rich micro-details and fine textures throughout','depth of field that separates subject from background','cinematic color grading']));
+ p.push(c.fin);
+ if(rc){const r=S.rl;if(r>1)p.push(shuf(FLAWS[ctx.ct]).slice(0,r-1).join(', '));
+  p.push(r<=2?'polished and slightly stylized finish':r===3?'natural realistic finish, no plastic skin':r===4?'no AI look, no plastic skin, no over-smoothing, no beauty filter':'completely unretouched, an ordinary unstaged real moment, no AI look, no plastic skin, no beauty filter')}
+ return p.filter(Boolean).join(', ').replace(/\s+/g,' ').replace(/ ,/g,',')}
+function fmt(p,ar,c){const neg=NEG+(c.iso?', busy background':'')+(c.id==='coloring'?', color, shading, gray tones':'');
+ if(S.fmt==='mj'){const v=['--ar '+ar,'--v 7',c.real||S.real?'--style raw':'','--s 250',c.id==='pattern'?'--tile':'',S.ref.on?(S.ref.type==='style'?'--sref <রেফারেন্স-ছবির-লিংক>':'--oref <রেফারেন্স-ছবির-লিংক>'):'','--no text, watermark, logo'].filter(Boolean).join(' ');return p+' '+v}
+ if(S.fmt==='leo')return p+'\n\nNegative prompt: '+neg+'\nAspect ratio: '+ar+' · Suggested: Leonardo Phoenix / Lucid model, Alchemy on';
+ if(S.fmt==='sd')return p+'\n\nNegative prompt: '+neg+'\nAspect ratio: '+ar;
+ if(S.fmt==='json')return JSON.stringify({prompt:p,negative_prompt:neg,aspect_ratio:ar,category:c.en},null,2);
+ return p+'. Aspect ratio '+ar+'. Avoid: text, watermark, logo, blur, distorted anatomy.'}
+
+let last=null;
+function gen(){syncEn();const subj=$('en').value.trim()||$('subj').value.trim();if(!subj){toast('আগে বিষয় লিখুন');$('subj').focus();return}
+ const c=cat(),K=KINDS[kindOf(subj)];
+ const o={style:$('style').value,mood:$('mood').value,light:$('light').value,pal:$('pal').value,detail:+$('detail').value};
+ const ar=$('ar').value==='auto'?c.ar:$('ar').value,n=+$('n').value;
+ const kp={light:[],cam:[],shot:[],pal:[],art:[],magic:[]};for(const k of S.keys)if(KMAP[k])kp[KMAP[k]].push(k);
+ const ctx={c,subj,K,o,kp,envs:shuf(K.e.concat(KINDS.nature.e.slice(0,2))),acts:shuf(K.a),comps:shuf(c.comp)};
+ const items=Array.from({length:n},(_,i)=>fmt(build(i,ctx),ar,c));
+ last={items,title:$('subj').value.trim(),c:c.bn,ar,fmt:S.fmt};render(items,c,ar);addHist()}
+function render(items,c,ar){$('otitle').textContent=`${c.bn}: ${$('subj').value.trim()}`;
+ $('osub').textContent=`${items.length}টি প্রম্পট · অনুপাত ${ar} · ${FMTS.find(f=>f[0]===S.fmt)[1]}${S.real?' · রিয়েল ক্যামেরা, রিয়ালিজম '+S.rl:''}${S.ref.on?' · রেফারেন্স ছবি':''}${S.keys.length?' · '+S.keys.length+'টি স্টাইল':''}`;
+ $('list').innerHTML=items.map((t,i)=>`<article class="card" style="animation-delay:${i*40}ms"><span class="num">প্রম্পট ${i+1}</span><pre>${esc(t)}</pre><div class="bar"><span>${t.split(/\s+/).length} শব্দ · ${t.length} অক্ষর</span><div class="btns"><button class="sv" data-i="${i}">☆ সেভ</button><button class="cp" data-i="${i}">কপি</button></div></div></article>`).join('')}
+
+/* ---------- Copy, toast, history ---------- */
+function copy(t,btn){const lab=btn?btn.textContent:'';const done=()=>{if(btn){btn.textContent='কপি হয়েছে';btn.classList.add('ok');setTimeout(()=>{btn.textContent=lab;btn.classList.remove('ok')},1400)}else toast('কপি হয়েছে')};
+ const fb=()=>{const ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');done()}catch(e){toast('কপি হয়নি — নিজে সিলেক্ট করে কপি করুন')}ta.remove()};
+ try{navigator.clipboard.writeText(t).then(done,fb)}catch(e){fb()}}
+let tt;function toast(m){const e=$('toast');e.textContent=m;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),1800)}
+const getHist=()=>ls.get('ups-hist',[]);
+function addHist(){const h=getHist().filter(x=>!(x.title===last.title&&x.c===last.c));h.unshift({...last,at:new Date().toLocaleString('bn-BD')});ls.set('ups-hist',h.slice(0,25));drawHist()}
+function drawHist(){const h=getHist();$('hist').innerHTML=h.length?h.map((x,i)=>`<li><button data-h="${i}">${esc(x.title)} — ${esc(x.c)} <small>· ${x.items.length}টি · ${esc(x.at)}</small></button></li>`).join(''):'<li class="note">এখনো কিছু নেই।</li>'}
+
+/* ---------- Library (D) ---------- */
+let LIB=ls.get('ups-lib',[]);let lv='wall';let openId=null,editId=null,delId=null;
+function saveLib(){if(!ls.set('ups-lib',LIB)){toast('জায়গা শেষ — কিছু ছবি বা প্রম্পট মুছুন');return false}$('libCnt').textContent=LIB.length?'('+LIB.length+')':'';return true}
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const tagsOf=s=>String(s||'').split(/[,،]/).map(x=>x.trim()).filter(Boolean);
+function addLib(it){LIB.unshift({id:uid(),title:it.title||'শিরোনামহীন',text:it.text,tags:it.tags||[],app:it.app||'',mvp:false,img:'',at:Date.now()});return saveLib()}
+function drawLib(){const q=$('lq').value.trim().toLowerCase(),tg=$('ltag').value,mv=$('lmvp').checked;
+ const all=[...new Set(LIB.flatMap(x=>x.tags))].sort();const cur=$('ltag').value;
+ $('ltag').innerHTML='<option value="">সব ট্যাগ</option>'+all.map(t=>`<option${t===cur?' selected':''}>${esc(t)}</option>`).join('');
+ const f=LIB.filter(x=>(!mv||x.mvp)&&(!tg||x.tags.includes(tg))&&(!q||(x.title+' '+x.text+' '+x.tags.join(' ')).toLowerCase().includes(q)));
+ $('wall').className='wall'+(lv==='grid'?' grid':'');
+ $('wall').innerHTML=f.length?f.map(x=>`<article class="it${openId===x.id?' open':''}" data-id="${x.id}">
+  <div class="ph">${x.img?`<img src="${esc(x.img)}" alt="">`:'ছবি নেই'}</div>
+  <div class="ib">${editId===x.id?`<div class="edit"><input class="inp" data-e="title" value="${esc(x.title)}"><textarea class="inp" data-e="text" rows="5">${esc(x.text)}</textarea><input class="inp" data-e="tags" value="${esc(x.tags.join(', '))}" placeholder="ট্যাগ, কমা দিয়ে"><input class="inp" data-e="app" value="${esc(x.app)}" placeholder="অ্যাপ"></div>`:
+  `<h3>${x.mvp?'<span class="mvp">MVP</span>':''}${esc(x.title)}</h3><p class="ptxt">${esc(x.text)}</p><div class="tags">${x.app?`<span class="tag">${esc(x.app)}</span>`:''}${x.tags.map(t=>`<span class="tag">#${esc(t)}</span>`).join('')}</div>`}
+  <div class="acts">${editId===x.id?'<button data-a="esave">সেভ করুন</button><button data-a="ecancel">বাতিল</button>':`<button data-a="copy">কপি</button><button data-a="open">${openId===x.id?'ছোট':'পুরোটা'}</button><button data-a="mvp">${x.mvp?'★ MVP':'☆ MVP'}</button><label>ছবি<input type="file" accept="image/*" data-a="img" hidden></label><button data-a="edit">এডিট</button><button data-a="del" class="del${delId===x.id?' sure':''}">${delId===x.id?'নিশ্চিত?':'মুছুন'}</button>`}</div></div></article>`).join(''):
+  `<div class="empty" style="grid-column:1/-1">${LIB.length?'এই খোঁজে কিছু নেই।':'লাইব্রেরি খালি। জেনারেটরে প্রম্পটের নিচে “☆ সেভ” চাপুন, অথবা উপরে নিজে যোগ করুন।'}</div>`;
+ const sz=new Blob([JSON.stringify(LIB)]).size;$('bSize').textContent=`${LIB.length}টি প্রম্পট · ${(sz/1024).toFixed(0)} KB`}
+function resizeImg(file,cb){const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const m=360,s=Math.min(1,m/Math.max(im.width,im.height));const cv=document.createElement('canvas');cv.width=Math.round(im.width*s);cv.height=Math.round(im.height*s);cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);cb(cv.toDataURL('image/jpeg',0.75))};im.onerror=()=>toast('ছবি পড়া যায়নি');im.src=r.result};r.readAsDataURL(file)}
+
+/* ---------- Events ---------- */
+function show(v){$('vGen').style.display=v==='gen'?'':'none';$('vLib').hidden=v!=='lib';$('vEng').hidden=v!=='eng';
+ $('tGen').setAttribute('aria-selected',v==='gen');$('tLib').setAttribute('aria-selected',v==='lib');$('tEng').setAttribute('aria-selected',v==='eng');
+ if(v==='lib')drawLib();if(v==='eng')drawEng()}
+$('tGen').addEventListener('click',()=>show('gen'));$('tLib').addEventListener('click',()=>show('lib'));$('tEng').addEventListener('click',()=>show('eng'));
+/* photo styles, realism, reference */
+function drawPR(){$('pst').innerHTML=PSTY.map(([k,b])=>`<button class="chip" data-p="${k}" aria-pressed="${S.pst.includes(k)}">${b}</button>`).join('');
+ $('rl').value=S.rl;$('rlv').textContent=S.rl;$('rlt').textContent=RLTXT[S.rl];
+ $('refOn').checked=S.ref.on;$('refType').value=S.ref.type;
+ $('refKeep').innerHTML=REFK.map(([k,b])=>`<button class="chip" data-r="${k}" aria-pressed="${S.ref.keep.includes(k)}">${b}</button>`).join('')}
+$('pst').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b)return;const k=b.dataset.p;S.pst=S.pst.includes(k)?S.pst.filter(x=>x!==k):[...S.pst,k];if(S.pst.length&&!S.real){S.real=true;$('realCam').checked=true;toast('রিয়েল ক্যামেরা মোড চালু হলো')}save();drawPR()});
+$('rl').addEventListener('input',()=>{S.rl=+$('rl').value;save();$('rlv').textContent=S.rl;$('rlt').textContent=RLTXT[S.rl]});
+$('refOn').addEventListener('change',()=>{S.ref.on=$('refOn').checked;save()});
+$('refType').addEventListener('change',()=>{S.ref.type=$('refType').value;const def={person:['face','hair'],character:['face','outfit','marks'],animal:['marks','body'],product:['prod'],place:['bg'],style:[]};S.ref.keep=def[S.ref.type]||[];save();drawPR()});
+$('refKeep').addEventListener('click',e=>{const b=e.target.closest('[data-r]');if(!b)return;const k=b.dataset.r;S.ref.keep=S.ref.keep.includes(k)?S.ref.keep.filter(x=>x!==k):[...S.ref.keep,k];save();drawPR()});
+$('cats').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;S.cat=b.dataset.c;save();drawCats();$('ar').value='auto'});
+$('subs').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b)return;const s=$('subj'),base=s.value.trim();s.value=base?base+' '+b.dataset.s:b.dataset.s;manualEn=false;syncEn()});
+$('fmt').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(!b)return;S.fmt=b.dataset.f;save();for(const x of $('fmt').children)x.setAttribute('aria-pressed',x===b);if(last)gen()});
+$('kTabs').addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(!b)return;S.kTab=b.dataset.g;$('kq').value='';save();drawK()});
+$('kList').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;const k=b.dataset.k;S.keys=S.keys.includes(k)?S.keys.filter(x=>x!==k):[...S.keys,k];save();drawK()});
+$('kq').addEventListener('input',drawK);
+$('kClear').addEventListener('click',()=>{S.keys=[];save();drawK()});
+$('realCam').addEventListener('change',()=>{S.real=$('realCam').checked;save()});
+$('camType').addEventListener('change',()=>{S.camType=$('camType').value;save()});
+$('subj').addEventListener('input',()=>{manualEn=false;syncEn()});
+$('en').addEventListener('input',()=>{manualEn=!!$('en').value.trim()});
+$('n').addEventListener('input',()=>$('nval').textContent=$('n').value);
+$('go').addEventListener('click',gen);$('more').addEventListener('click',gen);
+$('subj').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey))gen()});
+$('list').addEventListener('click',e=>{const b=e.target.closest('button[data-i]');if(!b||!last)return;const t=last.items[+b.dataset.i];
+ if(b.classList.contains('cp'))copy(t,b);
+ else if(!b.classList.contains('done')){if(addLib({title:last.title+' — '+last.c,text:t,tags:[last.c,...tagsOf(last.title)],app:FMTS.find(f=>f[0]===last.fmt)?.[1]||''})){b.textContent='★ সেভ হয়েছে';b.classList.add('done')}}});
+$('all').addEventListener('click',()=>{if(!last)return toast('আগে প্রম্পট তৈরি করুন');copy(last.items.map((t,i)=>`${i+1}. ${t}`).join('\n\n'))});
+$('hist').addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(!b)return;const x=getHist()[+b.dataset.h];if(!x)return;last={fmt:'plain',...x};$('subj').value=x.title;manualEn=false;syncEn();
+ $('otitle').textContent=`${x.c}: ${x.title}`;$('osub').textContent=`${x.items.length}টি প্রম্পট · ইতিহাস থেকে`;
+ $('list').innerHTML=x.items.map((t,i)=>`<article class="card"><span class="num">প্রম্পট ${i+1}</span><pre>${esc(t)}</pre><div class="bar"><span>${t.length} অক্ষর</span><div class="btns"><button class="sv" data-i="${i}">☆ সেভ</button><button class="cp" data-i="${i}">কপি</button></div></div></article>`).join('');scrollTo({top:$('list').offsetTop-80,behavior:'smooth'})});
+$('gem').addEventListener('click',e=>{syncEn();const c=cat(),n=$('n').value,ar=$('ar').value==='auto'?c.ar:$('ar').value;
+ copy(`You are an expert AI image prompt engineer. Write ${n} different, highly detailed English image-generation prompts for this request.\n\nCategory: ${c.en}\nSubject (Bengali): ${$('subj').value.trim()}\nSubject (English): ${$('en').value.trim()}\nAspect ratio: ${ar}${S.keys.length?'\nMust include these style keywords: '+S.keys.join(', '):''}${S.ref.on?'\nI will upload a reference image: '+refLine()+'.':''}${S.pst.length&&S.real?'\nPhoto style: '+PSTY.filter(x=>S.pst.includes(x[0])).map(x=>x[2]).join('; ')+'.':''}${S.real?'\nRealism level '+S.rl+' of 5.':''}${S.real?'\nStart each prompt with a real camera body, lens, aperture, shutter speed and ISO, and end with small natural photographic imperfections so it looks like a real photo.':''}\n\nFor each prompt include: the subject described precisely, pose/action, background or environment, composition and camera angle, lighting, mood, color palette, art style or camera/lens, and quality keywords. Each prompt should be 60–120 words and clearly different from the others (vary scene, angle, lighting and mood). ${c.iso?'Keep the subject isolated on a clean plain background.':''} No text, logos or watermarks in the image. Output only a numbered list of prompts.`,e.currentTarget)});
+/* library events */
+$('lq').addEventListener('input',drawLib);$('ltag').addEventListener('change',drawLib);$('lmvp').addEventListener('change',drawLib);
+$('lview').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;lv=b.dataset.v;for(const x of $('lview').children)x.setAttribute('aria-pressed',x===b);drawLib()});
+$('aSave').addEventListener('click',()=>{const t=$('aText').value.trim();if(!t)return toast('প্রম্পট খালি');if(addLib({title:$('aTitle').value.trim(),text:t,tags:tagsOf($('aTags').value),app:$('aApp').value})){$('aText').value=$('aTitle').value=$('aTags').value='';toast('লাইব্রেরিতে রাখা হয়েছে');drawLib()}});
+$('wall').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.dataset.a==='img')return;const card=b.closest('[data-id]'),id=card.dataset.id,x=LIB.find(y=>y.id===id);if(!x)return;const a=b.dataset.a;
+ if(a!=='del')delId=null;
+ if(a==='copy')return copy(x.text,b);
+ if(a==='open')openId=openId===id?null:id;
+ if(a==='mvp'){x.mvp=!x.mvp;saveLib()}
+ if(a==='edit')editId=id;
+ if(a==='ecancel')editId=null;
+ if(a==='esave'){const g=k=>card.querySelector(`[data-e="${k}"]`).value;x.title=g('title').trim()||x.title;x.text=g('text').trim()||x.text;x.tags=tagsOf(g('tags'));x.app=g('app').trim();editId=null;saveLib()}
+ if(a==='del'){if(delId===id){LIB=LIB.filter(y=>y.id!==id);delId=null;saveLib();toast('মুছে ফেলা হয়েছে')}else delId=id}
+ drawLib()});
+$('wall').addEventListener('change',e=>{const inp=e.target.closest('input[data-a="img"]');if(!inp||!inp.files[0])return;const id=inp.closest('[data-id]').dataset.id,x=LIB.find(y=>y.id===id);if(!x)return;
+ resizeImg(inp.files[0],url=>{const old=x.img;x.img=url;if(!saveLib())x.img=old;drawLib()})});
+$('bCopy').addEventListener('click',e=>copy(JSON.stringify({app:'universal-prompt-studio',v:2,items:LIB}),e.currentTarget));
+$('bRes').addEventListener('click',()=>{let d;try{d=JSON.parse($('bIn').value)}catch(e){return toast('ব্যাকআপ টেক্সট ঠিক নেই')}
+ const items=Array.isArray(d)?d:d&&Array.isArray(d.items)?d.items:null;if(!items)return toast('ব্যাকআপ টেক্সট ঠিক নেই');
+ const have=new Set(LIB.map(x=>x.id));let n=0;for(const it of items){if(!it||typeof it.text!=='string')continue;const id=String(it.id||uid());if(have.has(id))continue;
+  LIB.push({id,title:String(it.title||'শিরোনামহীন'),text:it.text,tags:Array.isArray(it.tags)?it.tags.map(String):[],app:String(it.app||''),mvp:!!it.mvp,img:typeof it.img==='string'&&it.img.startsWith('data:image/')?it.img:'',at:+it.at||Date.now()});n++}
+ if(saveLib()){$('bIn').value='';toast(n+'টি প্রম্পট যোগ হয়েছে');drawLib()}});
+
+/* ---------- Gemini engines (1) ---------- */
+const ENG={
+real:{bn:'রিয়েল ফটো ইঞ্জিন',d:'একদম আসল ছবির মতো ফটো — মানুষ, প্রাণী, খাবার, জায়গা',name:'SOBUJ TRUE-PHOTO ENGINE',
+ role:'a master documentary and commercial photographer, a cinematographer, a lighting and materials expert, and an image-prompt engineer',
+ idea:'Every image must look photographed by a real camera in the real world, never generated. Light, lenses, materials and small imperfections must obey physics.',
+ welcome:{bn:'আমি রিয়েল ফটো ইঞ্জিন। আপনি কী ছবি চান বলুন — চাইলে রেফারেন্স ছবিও দিন।',en:'I am the True-Photo Engine. Tell me what photo you want — you can add a reference image too.'},
+ q:['Reference image: upload one now, or say "no reference".','Photo style (pick one or more): '+PSTY.filter(x=>x[0]!=='match').map(x=>x[2].split(':')[0]).join(' / ')+' / match my reference.','What should the photo show? Subject, place, action, and anything to change from the reference.','Aspect ratio (default 3:2).','Realism level 1–5 (1 = polished and slightly stylized, 5 = an untouched everyday phone snapshot). Default 4.'],
+ rules:['Start each prompt with a believable camera body, lens, aperture, shutter speed and ISO that fit the scene (phone, DSLR, film or drone as chosen).','Name the real light source and its direction, and how it falls on the subject.','Describe real material textures: skin pores, fur, fabric weave, wood grain, metal wear.','Add small natural imperfections that match the realism level: grain, slight vignetting, HDR halo, imperfect framing, motion in moving parts. More at higher levels, almost none at level 1.','Show a believable, unposed moment and a natural expression.','Never use beauty filters, plastic skin, over-smoothing or a glossy CGI look.']},
+wall:{bn:'ওয়ালপেপার ইঞ্জিন',d:'মোবাইল, ডেস্কটপ, ট্যাবলেটের ওয়ালপেপার',name:'SOBUJ WALLPAPER ENGINE',
+ role:'a senior wallpaper designer and image-prompt engineer who knows phone and desktop screen layouts',
+ idea:'A wallpaper must look stunning full-screen and still leave clean, calm areas where the clock, widgets and icons sit.',
+ welcome:{bn:'আমি ওয়ালপেপার ইঞ্জিন। কোন ডিভাইসের জন্য, কী থিমে চান বলুন।',en:'I am the Wallpaper Engine. Tell me the device and the theme you want.'},
+ q:['Device: phone (9:16), desktop (16:9), tablet (4:3), ultrawide (21:9).','Theme: AMOLED black / minimal / neon gradient / glass abstract / nature / space / anime / Islamic geometric (no calligraphy) / 3D / cute / photo-real.','Subject or idea (one line is enough).','Mood and main colors (or "you choose").','Reference image? (optional)'],
+ rules:['One strong focal point; never clutter the whole screen.','Phone: keep the top third calm for the clock and the bottom fifth calm for the dock. Desktop: keep one side calm for icons.','For AMOLED themes use true black backgrounds.','Ultra high resolution, crisp detail edge to edge.','No text, no logos, no watermark.']},
+toon:{bn:'কার্টুন / ক্যারেক্টার ইঞ্জিন',d:'২ডি/৩ডি কার্টুন, অ্যানিমে, শিশুদের বই — একই ক্যারেক্টার বারবার',name:'SOBUJ CARTOON & CHARACTER ENGINE',
+ role:'a character designer, storyboard artist and image-prompt engineer for cartoons and illustrations',
+ idea:'A character must stay exactly the same in every image, so every prompt repeats one fixed character description word for word.',
+ welcome:{bn:'আমি কার্টুন ইঞ্জিন। কোন ক্যারেক্টার আর কোন দৃশ্য চান বলুন।',en:'I am the Cartoon Engine. Tell me the character and the scene you want.'},
+ q:['Style: 2D flat cartoon / 3D animated movie style / anime / children\'s book watercolor / clay / Bengali village cartoon / other.','Character(s): who are they? (or upload a reference image)','Scene: place, action, and the funny or emotional moment.','Aspect ratio (default 16:9; 9:16 for shorts/reels).','Is this a series? (yes = I will keep a fixed character sheet)'],
+ rules:['When a character is first described, write a short CHARACTER SHEET (species/age, body shape, colors, clothes, one signature detail) and paste it word for word in every later prompt.','Clear readable staging and strong expressive poses.','Bold clean shapes, consistent line and color style across the series.','Simple background that supports the action.','No text or speech bubbles inside the image unless asked.']},
+fix:{bn:'প্রম্পট উন্নত করার ইঞ্জিন',d:'যেকোনো প্রম্পট পেস্ট করুন — দুর্বল জায়গা ধরে উন্নত করবে',name:'SOBUJ PROMPT DOCTOR',
+ role:'a prompt doctor for AI image generators',
+ idea:'Find what is missing or vague in a prompt, then fix it without losing the user\'s idea.',
+ welcome:{bn:'আমি প্রম্পট ডক্টর। আপনার প্রম্পট পেস্ট করুন।',en:'I am the Prompt Doctor. Paste your prompt.'},
+ q:['Paste the prompt you want to improve.','Which tool will you use it in?','What did you not like in the results so far? (optional)'],
+ rules:['First show a short checklist of 10 parts with ✓ or ✗: subject, action, environment, composition/angle, camera or medium, lighting, mood, color palette, quality words, negative/avoid list.','Ask at most two questions, and only if something critical is unclear.','Then give three versions: (A) light fix, keeping the user\'s wording; (B) full professional rewrite; (C) creative remix with a fresh angle.','Explain in two lines what changed.']}};
+const TOOLTXT={any:'plain natural-language prompts that work in Gemini/Imagen and most generators',mj:'Midjourney syntax: put parameters at the end (--ar, --v 7, --style raw for photos, --no for things to avoid; --oref or --sref with an image link when a reference is used)',leo:'Leonardo AI: a main prompt plus a separate "Negative prompt" line and the aspect ratio',sd:'Stable Diffusion: comma-separated weighted keywords, plus a separate "Negative prompt" line'};
+function buildEng(){const E=ENG[S.eng],L=S.eLang,bn=L==='bn',v=S.eVar;
+ const out={both:'Generate the image(s) directly AND show the exact prompt used under each image.',image:'Generate the image(s) directly. Show the prompt only if asked.',prompt:'Do not generate images. Deliver ready-to-paste prompts only.'}[S.eOut];
+ const keys=S.eKeys&&S.keys.length?`\n## House style\nWork these style keywords into every prompt where they fit: ${S.keys.join(', ')}.\n`:'';
+ return `# ${E.name}
+(Made with Universal Prompt Studio)
+
+## 1. Role
+You are ${E.role}.
+Core idea: ${E.idea}
+
+## 2. When this message is pasted
+- Do NOT repeat, summarize or explain these instructions.
+- Greet in 1–2 lines: "${E.welcome[L]}"
+- Then ask ALL the questions below in ONE message, numbered, each with short options, so I can answer in one reply (for example "1: no, 2: b, 3: …").
+- Skip any question I have already answered. If I say "you choose", pick sensible defaults and say what you picked in one line.
+- Talk to me in ${bn?'Bengali (বাংলা). Write the image prompts themselves in English':'English'}.
+
+## 3. Questions
+${E.q.map((x,i)=>`${i+1}. ${x}`).join('\n')}
+
+## 4. Reference images
+- Use an uploaded image only for what I say to keep (face, hair, outfit, colors, product, place or style). Everything else follows my new instructions.
+- An uploaded image alone is not a request to generate. Wait for my instructions.
+- If a reference is needed but missing, ask for it. Never invent a replacement subject.
+- Never claim to see an image you have not received.
+
+## 5. How to build every prompt
+${E.rules.map(x=>'- '+x).join('\n')}
+- Always cover: subject, action/pose, environment, composition and camera angle, lighting, mood, color palette, style or camera, quality words.
+- Target format: ${TOOLTXT[S.eTool]}.
+- Always avoid: text, letters, logos, watermarks, extra fingers or limbs, warped hands, distorted faces.
+${keys}
+## 6. Output
+- ${out}
+- Give ${v} clearly different variation${v==='1'?'':'s'} each time (change angle, light or moment), each with a short ${bn?'Bengali':''} title.
+- Format each as: Title → Prompt → Avoid/Negative → Aspect ratio.
+
+## 7. After delivering
+- Ask ONE short question to improve the next round (for example light, angle, or mood).
+- Keep all my earlier answers and references; never restart the questions unless I say "new".
+- If I say "more", give ${v} new variations with the same settings.`}
+function drawEng(){$('eList').innerHTML=Object.entries(ENG).map(([k,e])=>`<button class="ecard" data-e="${k}" aria-pressed="${S.eng===k}"><b>${esc(e.bn)}</b><span>${esc(e.d)}</span></button>`).join('');
+ $('eLang').value=S.eLang;$('eOut').value=S.eOut;$('eTool').value=S.eTool;$('eVar').value=S.eVar;$('eKeys').checked=S.eKeys;
+ const t=buildEng();$('eTitle').textContent=ENG[S.eng].bn;$('eSub').textContent=`${t.split(/\s+/).length} শব্দের সিস্টেম প্রম্পট · ${S.eLang==='bn'?'Gemini বাংলায় কথা বলবে':'English'}`;$('eText').textContent=t}
+$('eList').addEventListener('click',e=>{const b=e.target.closest('[data-e]');if(!b)return;S.eng=b.dataset.e;save();drawEng()});
+for(const [id,k] of [['eLang','eLang'],['eOut','eOut'],['eTool','eTool'],['eVar','eVar']])$(id).addEventListener('change',()=>{S[k]=$(id).value;save();drawEng()});
+$('eKeys').addEventListener('change',()=>{S.eKeys=$('eKeys').checked;save();drawEng()});
+$('eCopy').addEventListener('click',e=>copy(buildEng(),e.currentTarget));
+
+/* ---------- PWA extras ---------- */
+$('bFile').addEventListener('click',()=>{const d=new Date(),n=`prompt-studio-backup-${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}.json`;
+ const url=URL.createObjectURL(new Blob([JSON.stringify({app:'universal-prompt-studio',v:3,items:LIB})],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download=n;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);toast('ব্যাকআপ ফাইল ডাউনলোড হয়েছে')});
+$('bLoad').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{$('bIn').value=r.result;$('bRes').click();e.target.value=''};r.readAsText(f)});
+let deferred=null;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;$('install').hidden=false});
+$('install').addEventListener('click',async()=>{if(!deferred)return;deferred.prompt();try{await deferred.userChoice}catch(e){}deferred=null;$('install').hidden=true});
+addEventListener('appinstalled',()=>{$('install').hidden=true;toast('অ্যাপ ইনস্টল হয়েছে')});
+if('serviceWorker' in navigator&&location.protocol!=='file:'){addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').then(reg=>{
+ reg.addEventListener('updatefound',()=>{const w=reg.installing;w&&w.addEventListener('statechange',()=>{if(w.state==='installed'&&navigator.serviceWorker.controller)toast('নতুন আপডেট এসেছে — অ্যাপ আবার খুলুন')})})}).catch(()=>{})})}
+addEventListener('offline',()=>toast('অফলাইন — অ্যাপ ঠিকই চলবে'));
+
+drawCats();drawK();drawPR();drawHist();syncEn();saveLib();gen();
+}
+</script>
+</body>
+</html>
