@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Universal Prompt Studio</title>
-<meta name="claude:search" content="An offline AI image prompt generator with a Bengali interface. Type a subject in Bengali or English, pick a category such as wallpaper, photo, cinematic still, thumbnail, sticker or 3D render, add styles from a library of lighting, camera, shot, palette and art keywords, and it writes detailed prompts for Midjourney, Stable Diffusion, Leonardo, JSON or plain text. It has a real-camera mode with photo styles and a realism level, a reference-image mode, a Gemini engine tab that writes interactive system prompts, and a personal prompt library with tags, images, favourites and backup.">
+<meta name="claude:search" content="An offline AI image prompt generator with a Bengali interface. Type a subject in Bengali or English, pick a category such as wallpaper, photo, cinematic still, thumbnail, sticker or 3D render, add styles from a library of lighting, camera, shot, palette and art keywords, and it writes detailed prompts for Gemini, ChatGPT, Muse, Flow video, Midjourney, Stable Diffusion, Leonardo or JSON, with an ultra-real mode that makes prompts read like ordinary unedited photos. It has a real-camera mode with photo styles and a realism level, a reference-image mode, a Gemini engine tab that writes interactive system prompts, and a personal prompt library with tags, images, favourites and backup.">
 <meta name="theme-color" content="#ff5a36">
 <meta name="description" content="অফলাইন AI ইমেজ প্রম্পট জেনারেটর — বাংলায় বিষয় লিখুন, বিস্তারিত প্রম্পট পান।">
 <link rel="manifest" href="manifest.json">
@@ -102,6 +102,11 @@ input[type=range]{flex:1;accent-color:var(--acc)}
     <label>রং<select id="pal"></select></label>
     <label>অনুপাত<select id="ar"></select></label>
     <label>বিস্তারিত<select id="detail"><option value="2">খুব বিস্তারিত</option><option value="1">মাঝারি</option><option value="0">ছোট</option></select></label>
+  </div>
+  <div class="box" style="border:2px solid var(--acc)">
+    <label class="sw"><input type="checkbox" id="ultra"> একদম আসল ছবি মোড</label>
+    <p class="note" style="margin:0 0 6px">ফটো, ওয়ালপেপার, সিনেমাটিক, থাম্বনেইল ইত্যাদিতে প্রম্পট লিখবে সাধারণ বাক্যে — বাড়তি “8K, stunning” ছাড়া, একটাই আসল আলো, দৈনন্দিন খুঁটিনাটি আর স্বাভাবিক খুঁত দিয়ে। ছবি দেখাবে কেউ সত্যি তুলেছে।</p>
+    <label class="sw" style="font-weight:500"><input type="checkbox" id="bd"> বাংলাদেশের দৈনন্দিন পরিবেশ (টিনের চাল, মাটির উঠান, বাজার…)</label>
   </div>
   <div class="box">
     <label class="sw"><input type="checkbox" id="realCam"> রিয়েল ক্যামেরা মোড</label>
@@ -235,7 +240,7 @@ details.bk summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;a
     <div class="opts">
       <label>Gemini কোন ভাষায় কথা বলবে<select id="eLang"><option value="bn">বাংলা</option><option value="en">English</option></select></label>
       <label>আউটপুট<select id="eOut"><option value="both">ছবি + প্রম্পট দুটোই</option><option value="image">সরাসরি ছবি</option><option value="prompt">শুধু প্রম্পট</option></select></label>
-      <label>প্রম্পট কোন টুলের জন্য<select id="eTool"><option value="any">যেকোনো / Gemini</option><option value="mj">Midjourney</option><option value="leo">Leonardo AI</option><option value="sd">Stable Diffusion</option></select></label>
+      <label>প্রম্পট কোন টুলের জন্য<select id="eTool"><option value="any">Gemini (Imagen)</option><option value="gpt">ChatGPT</option><option value="muse">Muse ছবি</option><option value="musev">Muse ভিডিও</option><option value="flow">Flow ভিডিও (Veo)</option><option value="mj">Midjourney</option><option value="leo">Leonardo AI</option><option value="sd">Stable Diffusion</option></select></label>
       <label>প্রতিবার কয়টা ভ্যারিয়েশন<select id="eVar"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option></select></label>
     </div>
     <label class="sw" style="font-weight:500"><input type="checkbox" id="eKeys"> জেনারেটরে বাছা স্টাইল কিওয়ার্ডগুলোও যোগ করো</label>
@@ -287,7 +292,8 @@ const MOODS=[['auto','অটো'],['cheerful','আনন্দময়'],['calm
 const LIGHTS=[['auto','অটো'],['warm golden hour sunlight','গোল্ডেন আওয়ার'],['soft diffused daylight','নরম দিনের আলো'],['professional studio lighting','স্টুডিও'],['glowing neon lights','নিয়ন'],['cool moonlight','চাঁদের আলো'],['dramatic rim lighting','রিম লাইট'],['misty morning light with god rays','কুয়াশার ভোর'],['blue hour twilight','ব্লু আওয়ার'],['candle and lantern glow','প্রদীপের আলো']];
 const PALS=[['auto','অটো'],['vibrant saturated','উজ্জ্বল'],['soft pastel','প্যাস্টেল'],['earthy natural','মাটির রং'],['monochrome','মনোক্রোম'],['warm orange and red','উষ্ণ'],['cool blue and teal','ঠান্ডা'],['black and gold','কালো-সোনালী'],['teal and orange cinematic','টিল-অরেঞ্জ'],['lush green and gold','সবুজ-সোনালী']];
 const ARS=['auto','16:9','9:16','1:1','4:5','3:4','3:2','2:3','21:9','9:21'];
-const FMTS=[['plain','সাধারণ (Gemini/ChatGPT)'],['mj','Midjourney'],['leo','Leonardo AI'],['sd','Stable Diffusion'],['json','JSON']];
+const FMTS=[['gemini','Gemini (Imagen)'],['gpt','ChatGPT'],['muse','Muse ছবি'],['musev','Muse ভিডিও'],['flow','Flow ভিডিও (Veo)'],['mj','Midjourney'],['leo','Leonardo AI'],['sd','Stable Diffusion'],['json','JSON'],['plain','সাধারণ']];
+const VIDF=['musev','flow'];
 
 /* ---------- Style library (A) ---------- */
 const KG=[
@@ -352,11 +358,11 @@ const ISO=['isolated on a pure white background','on a plain solid pastel backgr
 const NEG='text, letters, watermark, logo, signature, blurry, low quality, low resolution, jpeg artifacts, deformed, distorted, bad anatomy, extra limbs, mutated, cropped, out of frame, oversaturated';
 
 /* ---------- State & UI build ---------- */
-let S=Object.assign({cat:'mwall',fmt:'plain',keys:[],kTab:'light',real:false,camType:'pro',pst:[],rl:4,ref:{on:false,type:'person',keep:['face','hair']},eng:'real',eLang:'bn',eOut:'both',eTool:'any',eVar:'3',eKeys:false},ls.get('ups-state',{}));
+let S=Object.assign({ultra:true,bd:true,cat:'mwall',fmt:'gemini',keys:[],kTab:'light',real:false,camType:'pro',pst:[],rl:4,ref:{on:false,type:'person',keep:['face','hair']},eng:'real',eLang:'bn',eOut:'both',eTool:'any',eVar:'3',eKeys:false},ls.get('ups-state',{}));
 if(!CATS.some(c=>c.id===S.cat))S.cat='mwall';
-if(!FMTS.some(f=>f[0]===S.fmt))S.fmt='plain';
+if(!FMTS.some(f=>f[0]===S.fmt)||(!S.v4&&S.fmt==='plain'))S.fmt='gemini';S.v4=1;
 if(!S.ref||typeof S.ref!=='object')S.ref={on:false,type:'person',keep:['face','hair']};if(!Array.isArray(S.ref.keep))S.ref.keep=[];if(!Array.isArray(S.pst))S.pst=[];S.rl=Math.min(5,Math.max(1,+S.rl||4));
-const save=()=>ls.set('ups-state',{cat:S.cat,fmt:S.fmt,keys:S.keys,kTab:S.kTab,real:S.real,camType:S.camType,pst:S.pst,rl:S.rl,ref:S.ref,eng:S.eng,eLang:S.eLang,eOut:S.eOut,eTool:S.eTool,eVar:S.eVar,eKeys:S.eKeys});
+const save=()=>ls.set('ups-state',{v4:1,ultra:S.ultra,bd:S.bd,cat:S.cat,fmt:S.fmt,keys:S.keys,kTab:S.kTab,real:S.real,camType:S.camType,pst:S.pst,rl:S.rl,ref:S.ref,eng:S.eng,eLang:S.eLang,eOut:S.eOut,eTool:S.eTool,eVar:S.eVar,eKeys:S.eKeys});
 const opt=a=>a.map(([v,l])=>`<option value="${esc(v)}">${esc(l)}</option>`).join('');
 $('style').innerHTML=opt(STYLES);$('mood').innerHTML=opt(MOODS);$('light').innerHTML=opt(LIGHTS);$('pal').innerHTML=opt(PALS);
 $('ar').innerHTML=ARS.map(a=>`<option value="${a}">${a==='auto'?'অটো':a}</option>`).join('');
@@ -406,24 +412,83 @@ function build(i,ctx){const {c,subj,K,o,envs,acts,comps,kp}=ctx;
  if(rc){const r=S.rl;if(r>1)p.push(shuf(FLAWS[ctx.ct]).slice(0,r-1).join(', '));
   p.push(r<=2?'polished and slightly stylized finish':r===3?'natural realistic finish, no plastic skin':r===4?'no AI look, no plastic skin, no over-smoothing, no beauty filter':'completely unretouched, an ordinary unstaged real moment, no AI look, no plastic skin, no beauty filter')}
  return p.filter(Boolean).join(', ').replace(/\s+/g,' ').replace(/ ,/g,',')}
-function fmt(p,ar,c){const neg=NEG+(c.iso?', busy background':'')+(c.id==='coloring'?', color, shading, gray tones':'');
- if(S.fmt==='mj'){const v=['--ar '+ar,'--v 7',c.real||S.real?'--style raw':'','--s 250',c.id==='pattern'?'--tile':'',S.ref.on?(S.ref.type==='style'?'--sref <রেফারেন্স-ছবির-লিংক>':'--oref <রেফারেন্স-ছবির-লিংক>'):'','--no text, watermark, logo'].filter(Boolean).join(' ');return p+' '+v}
+function fmt(p,ar,c,u){const neg=(u?'cgi, 3d render, illustration, painting, plastic skin, airbrushed, over-smoothed, oversaturated, hdr glow, perfect symmetry, ':'')+NEG+(c.iso?', busy background':'')+(c.id==='coloring'?', color, shading, gray tones':'');
+ if(S.fmt==='mj'){const v=['--ar '+ar,'--v 7',c.real||S.real||u?'--style raw':'',u?'--s 50':'--s 250',c.id==='pattern'?'--tile':'',S.ref.on?(S.ref.type==='style'?'--sref <রেফারেন্স-ছবির-লিংক>':'--oref <রেফারেন্স-ছবির-লিংক>'):'','--no text, watermark, logo'].filter(Boolean).join(' ');return p+' '+v}
+ if(S.fmt==='gemini')return (u?p:'Create an image: '+p)+'\n\nAspect ratio: '+ar+'.';
+ if(S.fmt==='gpt')return `Create a ${ORI(ar)} image (aspect ratio ${ar}).\n\n${p}`;
+ if(S.fmt==='muse')return u?p:`Create a ${ORI(ar)} ${ar} image. ${p}`;
  if(S.fmt==='leo')return p+'\n\nNegative prompt: '+neg+'\nAspect ratio: '+ar+' · Suggested: Leonardo Phoenix / Lucid model, Alchemy on';
  if(S.fmt==='sd')return p+'\n\nNegative prompt: '+neg+'\nAspect ratio: '+ar;
  if(S.fmt==='json')return JSON.stringify({prompt:p,negative_prompt:neg,aspect_ratio:ar,category:c.en},null,2);
  return p+'. Aspect ratio '+ar+'. Avoid: text, watermark, logo, blur, distorted anatomy.'}
 
-let last=null;
+/* ---------- Ultra-real builder (v4) ---------- */
+const RK={
+animal:{bd:['a muddy village yard in rural Bangladesh, with a tin-roofed house, a bamboo fence, a plastic bucket and a pile of straw behind it','the edge of a green paddy field in Bangladesh, a narrow mud path and a few palm trees in the background','a dusty village road in Bangladesh with a parked van-rickshaw and tangled electric wires overhead','a bamboo-and-tin cowshed with hay on the ground and a rope tied to a wooden post','the bank of a small village pond with water hyacinth, a bamboo bridge and banana trees'],tex:['dust and dried mud on its legs','a few flies buzzing nearby','uneven fur and skin with natural color patches and small scars'],m:['slowly chewing and flicking its tail','lifting its head and looking toward the camera','taking a few slow steps forward','shaking its head to chase away flies'],snd:'soft animal sounds, birds, distant village voices and a light breeze'},
+person:{bd:['a busy local bazaar in Bangladesh with plastic stools, hanging bananas and handwritten price boards','a small roadside tea stall in Bangladesh with a kettle on a clay stove and glass jars of biscuits','the courtyard of a village home in Bangladesh with clothes drying on a line','a crowded street in Dhaka with rickshaws and shop signs out of focus','a simple room with a plastered wall, a ceiling fan and a single tube light'],tex:['real skin with visible pores, small blemishes and a slight shine','slightly messy hair','ordinary everyday clothes with creases and a little wear'],m:['talking and gesturing naturally','laughing and looking away','turning to look at the camera','walking slowly through the frame'],snd:'natural ambient chatter, footsteps and distant traffic'},
+nature:{bd:['the Bangladeshi countryside with paddy fields, a narrow canal and scattered palm trees','a riverbank in Bangladesh with wooden country boats tied to bamboo poles','tea garden hills in Sylhet with rows of tea bushes','a village road lined with tall trees after rain'],tex:['natural haze in the distance','uneven, wild vegetation','real puddles and wet mud'],m:['wind moving the grass and leaves','clouds slowly drifting','water rippling gently'],snd:'wind, birds, insects and distant water'},
+food:{bd:['a steel plate on a plastic table in a small local restaurant in Bangladesh','a home kitchen in Bangladesh with a gas stove and aluminium pots','a roadside food stall with a large frying pan'],tex:['real crumbs and small spills','uneven home-made shapes','steam and a slight oily shine'],m:['steam slowly rising','a hand reaching in to take a piece'],snd:'sizzling, clinking plates and background chatter'},
+vehicle:{bd:['a busy road in Dhaka with buses, rickshaws and dust in the air','a village road in Bangladesh with a tea stall nearby','a river ghat in Bangladesh with launches and boats'],tex:['dust, scratches and small dents','real reflections with smudges'],m:['moving slowly through traffic','pulling away from the camera'],snd:'engine noise, horns and street ambience'},
+building:{bd:['an old neighbourhood in Dhaka with tangled wires and faded walls','a village in Bangladesh with tin-roofed houses and coconut trees','a riverside town in Bangladesh'],tex:['weathered paint and water stains','moss in the corners','everyday clutter around the base'],m:['people passing in front','the light changing slowly'],snd:'town or village ambience and birds'},
+object:{bd:['a wooden table in an ordinary Bangladeshi home','a cluttered shop counter in a local market','a bedside table under a single bulb'],tex:['fingerprints, dust and small scratches','real everyday wear'],m:['being picked up by a hand','sitting still while the light shifts'],snd:'quiet room tone and a ceiling fan humming'}};
+const LT=['It is an overcast afternoon: soft grey daylight, no dramatic sunbeams','It is around noon: harsh direct sunlight with short, hard shadows','It is early morning: thin haze and low, soft sunlight from one side','It has just rained: the ground is wet and the light is flat and grey','Late afternoon: warm low sun from the side, nothing dramatic','Indoors: lit by a cool white tube light and some daylight from a window','Evening: the only light is a single bare bulb, warm and a little dim'];
+const FR=['The framing is casual and slightly off-center, at eye level from about two meters away, as if someone just raised their phone','Shot from a slightly high angle, standing over the subject, with part of the surroundings cut off at the edge','A simple straight-on snapshot with the subject in the middle and a slightly cluttered background','Taken from a low angle close to the ground, slightly tilted, like a quick handheld shot'];
+const CMV=['holds steady with a slight natural handheld shake','slowly pushes in toward the subject','pans gently to follow the movement','stays at eye level and drifts slightly to the side'];
+const ORI=ar=>{const [w,h]=ar.split(':').map(Number);return w>h?'horizontal':w<h?'vertical':'square'};
+const ultraOK=(c,o)=>S.ultra&&(c.real||['social','thumb'].includes(c.id))&&(o.style==='auto'||/photo|cinematic|film/.test(o.style));
+const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+function pieces(i,ctx){const {c,subj,k,o,kp}=ctx,R=RK[k]||RK.object,K=KINDS[k]||KINDS.object;
+ const indoor=k==='food'||k==='object';
+ const env=S.bd?R.bd[(i+ctx.sh)%R.bd.length]:K.e[(i+ctx.sh)%K.e.length];
+ const ltList=indoor?LT:LT.slice(0,5);
+ const light=kp.light.length?'Lighting: '+kp.light.join(' and '):o.light!=='auto'?'Lighting: '+o.light:ltList[(i+ctx.sh)%ltList.length];
+ const weird=WEIRD.test(subj),base=subj.split(' ').pop();
+ const PA={animal:['standing still','grazing','looking toward the camera','walking slowly','resting on the ground'],person:['sitting quietly','standing and talking to someone off camera','looking away, lost in thought','smiling at the camera'],nature:['',''],food:['served and ready to eat','half eaten'],vehicle:['parked','moving slowly'],building:['',''],object:['','']}[k]||[''];
+ const act=/\b\w+ing\b/.test(subj.replace(/-headed/g,''))?'':PA[i%PA.length];
+ return {env,light,weird,base,tex:R.tex,m:R.m[i%R.m.length],snd:R.snd,act}}
+function buildReal(i,ctx,ar){const {c,subj,o,kp}=ctx,P=pieces(i,ctx);
+ const t=S.camType==='mix'?['pro','phone','film','drone'][i%4]:S.camType;
+ const what=c.id==='cine'?'still frame from a realistic, low-budget documentary film':c.id==='editorial'?'candid editorial photo':c.id==='thumb'?'real candid photo for a YouTube thumbnail':c.id==='product'?'real photo of a product taken by a small shop owner':'candid photo';
+ const cam={phone:'taken on an ordinary smartphone',pro:'taken with '+(kp.cam[0]||'a mirrorless camera and a 35mm lens'),film:'shot on 35mm colour film',drone:'taken from a small consumer drone'}[t];
+ let s=[];
+ if(S.ref.on)s.push(refLine()+(S.ref.type==='person'?'. Keep the face and likeness exactly true to the uploaded photo':''));
+ s.push(`A ${ORI(ar)} ${ar} ${what} ${cam}, showing ${art(subj)}${P.act?' '+P.act:''} in ${P.env}`);
+ if(P.weird)s.push(`It looks like a real ${subj} that a local person happened to photograph: a rare natural oddity with fully believable anatomy, every part having the same ordinary ${P.base} texture, dirt and wear`);
+ s.push(cap(P.tex.slice(0,Math.max(1,o.detail+1)).join(', ')));
+ s.push(P.light);
+ const pst=PSTY.filter(x=>S.pst.includes(x[0])&&(x[0]!=='match'||S.ref.on)).map(x=>x[2]);if(pst.length)s.push('Photo style: '+pst.join('; '));
+ s.push(kp.shot.length?'Framing: '+kp.shot.join(', '):(c.id==='mwall'||c.id==='dwall'||c.id==='thumb'?cap(ctx.comps[i%ctx.comps.length]):FR[i%FR.length]));
+ if(kp.pal.length)s.push('Colors: '+kp.pal.join(', '));
+ if(kp.art.length)s.push('Style touch: '+kp.art.join(', '));
+ const fl=S.rl>1?shuf(FLAWS[t]).slice(0,S.rl-1):[];if(fl.length)s.push('Small real-camera imperfections: '+fl.join(', '));
+ s.push('Natural, slightly muted colors and true-to-life detail. It should look like an ordinary unedited photo that a real person took, not AI art, not a 3D render and not a glossy stock photo');
+ return s.filter(Boolean).join('. ').replace(/\s+/g,' ').replace(/ in the (edge|bank)/g,' at the $1')+'.'}
+function buildVideo(i,ctx,ar,kind){const {subj}=ctx,P=pieces(i,ctx),cm=CMV[i%CMV.length];P.env=P.env.replace(/^the (edge|bank)/,'at the $1');
+ const who=art(subj)+(P.weird?` (a rare real-looking oddity with fully believable anatomy, ordinary ${P.base} texture and dirt)`:'');
+ const ref=S.ref.on?refLine()+'. ':'';
+ if(kind==='musev')return `${ref}One single realistic shot, ${ar}, about 6 seconds, filmed on a handheld phone: ${who} ${P.m} ${/^at /.test(P.env)?'':'in '}${P.env}. ${P.light}. The camera ${cm}. Sound: ${P.snd}, no music.`;
+ return `${ref?'Reference: '+ref+'\n':''}Style: realistic, unedited handheld phone footage with natural colors.
+Shot: ${['medium shot','close-up','wide shot','medium close-up'][i%4]}; the camera ${cm}.
+Subject: ${who}, ${P.tex.slice(0,2).join(', ')}.
+Action: ${P.m}.
+Setting: ${P.env}.
+Lighting: ${P.light.replace(/^Lighting: /,'')}.
+Audio: ${P.snd}; no background music, no dialogue.
+Length: 8 seconds, ${ar}.`}
+
+let last=null,last_u=false;
 function gen(){syncEn();const subj=$('en').value.trim()||$('subj').value.trim();if(!subj){toast('আগে বিষয় লিখুন');$('subj').focus();return}
  const c=cat(),K=KINDS[kindOf(subj)];
  const o={style:$('style').value,mood:$('mood').value,light:$('light').value,pal:$('pal').value,detail:+$('detail').value};
  const ar=$('ar').value==='auto'?c.ar:$('ar').value,n=+$('n').value;
  const kp={light:[],cam:[],shot:[],pal:[],art:[],magic:[]};for(const k of S.keys)if(KMAP[k])kp[KMAP[k]].push(k);
- const ctx={c,subj,K,o,kp,envs:shuf(K.e.concat(KINDS.nature.e.slice(0,2))),acts:shuf(K.a),comps:shuf(c.comp)};
- const items=Array.from({length:n},(_,i)=>fmt(build(i,ctx),ar,c));
+ const k=kindOf(subj),u=ultraOK(c,o);
+ const ctx={c,subj,K,k,o,kp,sh:Math.floor(Math.random()*7),envs:shuf(K.e.concat(KINDS.nature.e.slice(0,2))),acts:shuf(K.a),comps:shuf(c.comp)};
+ const items=Array.from({length:n},(_,i)=>VIDF.includes(S.fmt)?buildVideo(i,ctx,ar,S.fmt):fmt(u?buildReal(i,ctx,ar):build(i,ctx),ar,c,u));
+ ctx.u=u;last_u=u;
  last={items,title:$('subj').value.trim(),c:c.bn,ar,fmt:S.fmt};render(items,c,ar);addHist()}
 function render(items,c,ar){$('otitle').textContent=`${c.bn}: ${$('subj').value.trim()}`;
- $('osub').textContent=`${items.length}টি প্রম্পট · অনুপাত ${ar} · ${FMTS.find(f=>f[0]===S.fmt)[1]}${S.real?' · রিয়েল ক্যামেরা, রিয়ালিজম '+S.rl:''}${S.ref.on?' · রেফারেন্স ছবি':''}${S.keys.length?' · '+S.keys.length+'টি স্টাইল':''}`;
+ $('osub').textContent=`${items.length}টি প্রম্পট · অনুপাত ${ar} · ${FMTS.find(f=>f[0]===S.fmt)[1]}${last_u?' · একদম আসল মোড':''}${S.real?' · রিয়েল ক্যামেরা, রিয়ালিজম '+S.rl:''}${S.ref.on?' · রেফারেন্স ছবি':''}${S.keys.length?' · '+S.keys.length+'টি স্টাইল':''}`;
  $('list').innerHTML=items.map((t,i)=>`<article class="card" style="animation-delay:${i*40}ms"><span class="num">প্রম্পট ${i+1}</span><pre>${esc(t)}</pre><div class="bar"><span>${t.split(/\s+/).length} শব্দ · ${t.length} অক্ষর</span><div class="btns"><button class="sv" data-i="${i}">☆ সেভ</button><button class="cp" data-i="${i}">কপি</button></div></div></article>`).join('')}
 
 /* ---------- Copy, toast, history ---------- */
@@ -460,6 +525,10 @@ function show(v){$('vGen').style.display=v==='gen'?'':'none';$('vLib').hidden=v!
  $('tGen').setAttribute('aria-selected',v==='gen');$('tLib').setAttribute('aria-selected',v==='lib');$('tEng').setAttribute('aria-selected',v==='eng');
  if(v==='lib')drawLib();if(v==='eng')drawEng()}
 $('tGen').addEventListener('click',()=>show('gen'));$('tLib').addEventListener('click',()=>show('lib'));$('tEng').addEventListener('click',()=>show('eng'));
+/* ultra-real */
+$('ultra').checked=S.ultra;$('bd').checked=S.bd;
+$('ultra').addEventListener('change',()=>{S.ultra=$('ultra').checked;save()});
+$('bd').addEventListener('change',()=>{S.bd=$('bd').checked;save()});
 /* photo styles, realism, reference */
 function drawPR(){$('pst').innerHTML=PSTY.map(([k,b])=>`<button class="chip" data-p="${k}" aria-pressed="${S.pst.includes(k)}">${b}</button>`).join('');
  $('rl').value=S.rl;$('rlv').textContent=S.rl;$('rlt').textContent=RLTXT[S.rl];
@@ -488,11 +557,11 @@ $('list').addEventListener('click',e=>{const b=e.target.closest('button[data-i]'
  if(b.classList.contains('cp'))copy(t,b);
  else if(!b.classList.contains('done')){if(addLib({title:last.title+' — '+last.c,text:t,tags:[last.c,...tagsOf(last.title)],app:FMTS.find(f=>f[0]===last.fmt)?.[1]||''})){b.textContent='★ সেভ হয়েছে';b.classList.add('done')}}});
 $('all').addEventListener('click',()=>{if(!last)return toast('আগে প্রম্পট তৈরি করুন');copy(last.items.map((t,i)=>`${i+1}. ${t}`).join('\n\n'))});
-$('hist').addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(!b)return;const x=getHist()[+b.dataset.h];if(!x)return;last={fmt:'plain',...x};$('subj').value=x.title;manualEn=false;syncEn();
+$('hist').addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(!b)return;const x=getHist()[+b.dataset.h];if(!x)return;last={fmt:'gemini',...x};$('subj').value=x.title;manualEn=false;syncEn();
  $('otitle').textContent=`${x.c}: ${x.title}`;$('osub').textContent=`${x.items.length}টি প্রম্পট · ইতিহাস থেকে`;
  $('list').innerHTML=x.items.map((t,i)=>`<article class="card"><span class="num">প্রম্পট ${i+1}</span><pre>${esc(t)}</pre><div class="bar"><span>${t.length} অক্ষর</span><div class="btns"><button class="sv" data-i="${i}">☆ সেভ</button><button class="cp" data-i="${i}">কপি</button></div></div></article>`).join('');scrollTo({top:$('list').offsetTop-80,behavior:'smooth'})});
 $('gem').addEventListener('click',e=>{syncEn();const c=cat(),n=$('n').value,ar=$('ar').value==='auto'?c.ar:$('ar').value;
- copy(`You are an expert AI image prompt engineer. Write ${n} different, highly detailed English image-generation prompts for this request.\n\nCategory: ${c.en}\nSubject (Bengali): ${$('subj').value.trim()}\nSubject (English): ${$('en').value.trim()}\nAspect ratio: ${ar}${S.keys.length?'\nMust include these style keywords: '+S.keys.join(', '):''}${S.ref.on?'\nI will upload a reference image: '+refLine()+'.':''}${S.pst.length&&S.real?'\nPhoto style: '+PSTY.filter(x=>S.pst.includes(x[0])).map(x=>x[2]).join('; ')+'.':''}${S.real?'\nRealism level '+S.rl+' of 5.':''}${S.real?'\nStart each prompt with a real camera body, lens, aperture, shutter speed and ISO, and end with small natural photographic imperfections so it looks like a real photo.':''}\n\nFor each prompt include: the subject described precisely, pose/action, background or environment, composition and camera angle, lighting, mood, color palette, art style or camera/lens, and quality keywords. Each prompt should be 60–120 words and clearly different from the others (vary scene, angle, lighting and mood). ${c.iso?'Keep the subject isolated on a clean plain background.':''} No text, logos or watermarks in the image. Output only a numbered list of prompts.`,e.currentTarget)});
+ copy(`You are an expert AI image prompt engineer. Write ${n} different, highly detailed English image-generation prompts for this request.\n\nCategory: ${c.en}\nSubject (Bengali): ${$('subj').value.trim()}\nSubject (English): ${$('en').value.trim()}\nAspect ratio: ${ar}${S.keys.length?'\nMust include these style keywords: '+S.keys.join(', '):''}${S.ref.on?'\nI will upload a reference image: '+refLine()+'.':''}${S.pst.length&&S.real?'\nPhoto style: '+PSTY.filter(x=>S.pst.includes(x[0])).map(x=>x[2]).join('; ')+'.':''}${S.real?'\nRealism level '+S.rl+' of 5.':''}${S.real?'\nStart each prompt with a real camera body, lens, aperture, shutter speed and ISO, and end with small natural photographic imperfections so it looks like a real photo.':''}\n\nFor each prompt include: the subject described precisely, pose/action, background or environment, composition and camera angle, lighting, mood, color palette, art style or camera/lens, and quality keywords. Each prompt should be 60–120 words and clearly different from the others (vary scene, angle, lighting and mood). ${c.iso?'Keep the subject isolated on a clean plain background.':''} No text, logos or watermarks in the image.${S.ultra?' Make it look like an ordinary unedited real photo: plain sentences, one real light source, everyday details and small imperfections; avoid words like stunning, epic, 8K, masterpiece.':''} Target tool: ${FMTS.find(f=>f[0]===S.fmt)[1]}. Output only a numbered list of prompts.`,e.currentTarget)});
 /* library events */
 $('lq').addEventListener('input',drawLib);$('ltag').addEventListener('change',drawLib);$('lmvp').addEventListener('change',drawLib);
 $('lview').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;lv=b.dataset.v;for(const x of $('lview').children)x.setAttribute('aria-pressed',x===b);drawLib()});
@@ -542,7 +611,7 @@ fix:{bn:'প্রম্পট উন্নত করার ইঞ্জিন',
  welcome:{bn:'আমি প্রম্পট ডক্টর। আপনার প্রম্পট পেস্ট করুন।',en:'I am the Prompt Doctor. Paste your prompt.'},
  q:['Paste the prompt you want to improve.','Which tool will you use it in?','What did you not like in the results so far? (optional)'],
  rules:['First show a short checklist of 10 parts with ✓ or ✗: subject, action, environment, composition/angle, camera or medium, lighting, mood, color palette, quality words, negative/avoid list.','Ask at most two questions, and only if something critical is unclear.','Then give three versions: (A) light fix, keeping the user\'s wording; (B) full professional rewrite; (C) creative remix with a fresh angle.','Explain in two lines what changed.']}};
-const TOOLTXT={any:'plain natural-language prompts that work in Gemini/Imagen and most generators',mj:'Midjourney syntax: put parameters at the end (--ar, --v 7, --style raw for photos, --no for things to avoid; --oref or --sref with an image link when a reference is used)',leo:'Leonardo AI: a main prompt plus a separate "Negative prompt" line and the aspect ratio',sd:'Stable Diffusion: comma-separated weighted keywords, plus a separate "Negative prompt" line'};
+const TOOLTXT={any:'Gemini/Imagen: plain natural-language paragraphs, aspect ratio written in the text',gpt:'ChatGPT image generation: plain natural-language paragraphs that start with "Create a … image (aspect ratio)"',muse:'Meta Muse Image: full sentences written like a brief to a photographer, the deliverable and aspect ratio first; no negative prompt, so describe what you want instead; state counts and positions; when a reference photo is used, say to keep the likeness exactly true to it',musev:'Meta Muse Video: one single shot per prompt in one or two plain sentences covering subject, action, scene, camera and sound',flow:'Google Flow (Veo): labelled lines — Style, Shot and camera movement, Subject, Action, Setting, Lighting, Audio (ambience, sound effects, dialogue in quotes), Length and aspect ratio; 8-second clips',mj:'Midjourney syntax: put parameters at the end (--ar, --v 7, --style raw for photos, --no for things to avoid; --oref or --sref with an image link when a reference is used)',leo:'Leonardo AI: a main prompt plus a separate "Negative prompt" line and the aspect ratio',sd:'Stable Diffusion: comma-separated weighted keywords, plus a separate "Negative prompt" line'};
 function buildEng(){const E=ENG[S.eng],L=S.eLang,bn=L==='bn',v=S.eVar;
  const out={both:'Generate the image(s) directly AND show the exact prompt used under each image.',image:'Generate the image(s) directly. Show the prompt only if asked.',prompt:'Do not generate images. Deliver ready-to-paste prompts only.'}[S.eOut];
  const keys=S.eKeys&&S.keys.length?`\n## House style\nWork these style keywords into every prompt where they fit: ${S.keys.join(', ')}.\n`:'';
@@ -594,7 +663,7 @@ $('eCopy').addEventListener('click',e=>copy(buildEng(),e.currentTarget));
 
 /* ---------- PWA extras ---------- */
 $('bFile').addEventListener('click',()=>{const d=new Date(),n=`prompt-studio-backup-${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}.json`;
- const url=URL.createObjectURL(new Blob([JSON.stringify({app:'universal-prompt-studio',v:3,items:LIB})],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download=n;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);toast('ব্যাকআপ ফাইল ডাউনলোড হয়েছে')});
+ const url=URL.createObjectURL(new Blob([JSON.stringify({app:'universal-prompt-studio',v:4,items:LIB})],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download=n;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);toast('ব্যাকআপ ফাইল ডাউনলোড হয়েছে')});
 $('bLoad').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{$('bIn').value=r.result;$('bRes').click();e.target.value=''};r.readAsText(f)});
 let deferred=null;
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;$('install').hidden=false});

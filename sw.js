@@ -1,5 +1,5 @@
 /* Universal Prompt Studio — service worker. Bump VERSION on every release. */
-const VERSION = 'ups-v3.0.0';
+const VERSION = 'ups-v4.0.0';
 const SHELL = [
   './',
   './index.html',
